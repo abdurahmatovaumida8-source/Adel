@@ -1,0 +1,875 @@
+<title>IshTop AI</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<style>
+/* Layout: navy glass header, light working canvas, 3-step flow (upload → confirm → results), mobile bottom nav */
+:root{
+  --bg:#F4F5F5; --surface:#FFFFFF; --surface-2:#F5F7FA; --fg:#010B1B; --fg-2:#3A4A66; --muted:#5A6C8C;
+  --line:#DFE4ED; --navy:#0A1F44; --navy-2:#13294F; --on-navy:#FFFFFF;
+  --blue:#2F6EA8; --teal:#23939F; --green:#13866B; --gold:#D3BF64; --gold-fg:#5C4E12;
+  --grad:linear-gradient(270deg,#13866B 0%,#1F7F8A 50%,#2F6EA8 100%);
+  --grad-text:linear-gradient(90deg,#3E7BB6,#23939F,#19AE8B);
+  --fit-hi:#13866B; --fit-hi-bg:#E3F5EF; --fit-mid:#2F6EA8; --fit-mid-bg:#E4EEF8; --fit-lo:#8A6D00; --fit-lo-bg:#FBF3D5;
+  --warn:#9A5B00; --shadow:0 5px 40px 0 rgba(37,87,90,.08); --shadow-2:0 8px 24px rgba(10,31,68,.12);
+  --r-sm:8px; --r-md:12px; --r-lg:16px;
+  --font:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  --fs:16px;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#071428; --surface:#0E1E3A; --surface-2:#132748; --fg:#EEF3FA; --fg-2:#C3CEE0; --muted:#9AA9C3;
+  --line:#22385E; --navy:#050F22; --navy-2:#0C1B36; --blue:#6FA6DC; --teal:#4CC2CC; --green:#3CCB9E; --gold:#D3BF64; --gold-fg:#E8D68A;
+  --fit-hi:#4FD6AA; --fit-hi-bg:#0F3A31; --fit-mid:#7DB2E6; --fit-mid-bg:#14335A; --fit-lo:#E8CF6E; --fit-lo-bg:#3A3212;
+  --warn:#F0B35A; --shadow:0 5px 40px rgba(0,0,0,.35); --shadow-2:0 8px 24px rgba(0,0,0,.45); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#071428; --surface:#0E1E3A; --surface-2:#132748; --fg:#EEF3FA; --fg-2:#C3CEE0; --muted:#9AA9C3;
+  --line:#22385E; --navy:#050F22; --navy-2:#0C1B36; --blue:#6FA6DC; --teal:#4CC2CC; --green:#3CCB9E; --gold:#D3BF64; --gold-fg:#E8D68A;
+  --fit-hi:#4FD6AA; --fit-hi-bg:#0F3A31; --fit-mid:#7DB2E6; --fit-mid-bg:#14335A; --fit-lo:#E8CF6E; --fit-lo-bg:#3A3212;
+  --warn:#F0B35A; --shadow:0 5px 40px rgba(0,0,0,.35); --shadow-2:0 8px 24px rgba(0,0,0,.45); color-scheme:dark}
+*{box-sizing:border-box}
+html{font-size:var(--fs)}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:1rem;line-height:1.55;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:60;background:var(--navy)}
+h1,h2,h3{text-wrap:balance;margin:0;line-height:1.2}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px;border-radius:6px}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.demo-flag{background:var(--gold);color:#2A2306;font-size:.8rem;font-weight:600;text-align:center;padding:6px 16px}
+
+/* header */
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:50;background:var(--navy);color:var(--on-navy)}
+.top .wrap{display:flex;align-items:center;gap:16px;min-height:68px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.15rem;letter-spacing:-.01em;background:none;border:0;cursor:pointer;color:var(--on-navy);padding:0}
+.logo-mark{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#19AE8B,#3E7BB6);display:grid;place-items:center}
+.logo b{background:var(--grad-text);-webkit-background-clip:text;background-clip:text;color:transparent}
+nav.main{display:flex;gap:4px;margin:0 auto;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:var(--r-lg);padding:4px}
+nav.main button{background:none;border:0;color:#DCE6F5;padding:8px 14px;border-radius:12px;cursor:pointer;font-weight:500;font-size:.92rem}
+nav.main button[aria-current="page"]{background:rgba(255,255,255,.14);color:#fff}
+.tools{display:flex;align-items:center;gap:6px}
+.icon-btn{width:38px;height:38px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);color:#fff;display:grid;place-items:center;cursor:pointer}
+.icon-btn svg{width:18px;height:18px}
+.lang{height:38px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);color:#fff;padding:0 8px;cursor:pointer;font-weight:600;font-size:.88rem}
+.lang option{color:#010B1B}
+
+/* stepper */
+.stepper{display:flex;gap:8px;align-items:center;justify-content:center;padding-block:18px;flex-wrap:wrap}
+.step{display:flex;align-items:center;gap:8px;color:var(--muted);font-weight:500;font-size:.92rem}
+.step .n{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--line);font-weight:700;font-size:.85rem;background:var(--surface)}
+.step.on{color:var(--fg)} .step.on .n{border-color:var(--blue);color:var(--blue)}
+.step.done .n{background:var(--green);border-color:var(--green);color:#fff}
+.step-line{width:36px;height:2px;background:var(--line)}
+
+/* hero */
+.hero{background:radial-gradient(1200px 400px at 80% -10%,rgba(35,147,159,.35),transparent 60%),radial-gradient(900px 380px at 0% 0%,rgba(62,123,182,.35),transparent 60%),var(--navy);color:#fff;padding-block:40px 64px}
+.hero .wrap{display:grid;grid-template-columns:1.05fr .95fr;gap:40px;align-items:center}
+.eyebrow{font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;color:#9FD9DE;font-weight:600}
+.hero h1{font-size:clamp(1.9rem,4.2vw,3rem);font-weight:800;letter-spacing:-.02em;margin-top:10px}
+.hero h1 span{background:var(--grad-text);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p.lead{color:#CBD7EA;font-size:1.08rem;max-width:34em;margin-top:14px}
+.hero-ctas{display:flex;gap:12px;margin-top:24px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 20px;border-radius:var(--r-lg);border:0;cursor:pointer;font-weight:600;font-size:1rem;text-decoration:none}
+.btn-primary{background:var(--grad);color:#fff;box-shadow:0 10px 30px rgba(44,132,196,.25)}
+.btn-primary:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+.btn-ghost{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.22)}
+.btn-line{background:var(--surface);color:var(--fg);border:1px solid var(--line)}
+.btn-sm{min-height:38px;padding:0 14px;font-size:.9rem;border-radius:var(--r-md)}
+
+.drop{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.18);border-radius:20px;padding:20px;backdrop-filter:blur(20px)}
+.dz{border:2px dashed rgba(159,217,222,.55);border-radius:var(--r-lg);padding:28px 18px;text-align:center;cursor:pointer;transition:background .2s,border-color .2s}
+.dz:hover,.dz.over{background:rgba(255,255,255,.07);border-color:#9FD9DE}
+.dz svg{width:44px;height:44px;color:#9FD9DE}
+.dz strong{display:block;font-size:1.1rem;margin-top:10px}
+.dz small{display:block;color:#AFC0DA;margin-top:6px}
+.consent{display:flex;gap:10px;align-items:flex-start;margin-top:14px;font-size:.88rem;color:#CBD7EA}
+.consent input{width:18px;height:18px;margin-top:2px;accent-color:#19AE8B;flex:none}
+.consent a{color:#9FD9DE}
+.drop-actions{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:14px;flex-wrap:wrap}
+.link-btn{background:none;border:0;color:#9FD9DE;font-weight:600;cursor:pointer;padding:6px 0;text-decoration:underline;text-underline-offset:3px}
+.err{color:#FFB4A8;font-size:.88rem;margin-top:8px}
+
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:-34px;position:relative}
+.stat{background:var(--surface);border-radius:var(--r-lg);box-shadow:var(--shadow);padding:18px 20px}
+.stat .v{font-size:1.7rem;font-weight:700;font-variant-numeric:tabular-nums}
+.stat .l{color:var(--muted);font-size:.9rem}
+section.block{padding-block:48px 8px}
+.block h2{font-size:1.6rem;font-weight:700}
+.block .sub{color:var(--muted);margin-top:6px}
+.how{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:22px}
+.how-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:20px}
+.how-card .ic{width:44px;height:44px;border-radius:12px;background:var(--fit-mid-bg);color:var(--blue);display:grid;place-items:center;margin-bottom:12px}
+.how-card .ic svg{width:22px;height:22px}
+.how-card h3{font-size:1.05rem}
+.how-card p{color:var(--muted);margin:6px 0 0;font-size:.94rem}
+.regions{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-top:20px}
+.reg{display:flex;justify-content:space-between;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);padding:10px 14px;font-size:.93rem}
+.reg b{font-variant-numeric:tabular-nums;color:var(--blue)}
+.reg.academy{border-color:var(--teal)}
+.sources{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}
+.src{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);padding:10px 14px;font-weight:600}
+.src small{font-weight:500;font-size:.8rem;padding:2px 8px;border-radius:999px}
+.st-ok{background:var(--fit-hi-bg);color:var(--fit-hi)} .st-wait{background:var(--fit-lo-bg);color:var(--fit-lo)} .st-off{background:var(--surface-2);color:var(--muted)}
+details.faq{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);padding:14px 16px;margin-top:10px}
+details.faq summary{cursor:pointer;font-weight:600}
+details.faq p{color:var(--fg-2);margin:8px 0 0}
+
+/* loading */
+.loading{max-width:640px;margin:40px auto;text-align:center}
+.bar{height:8px;border-radius:999px;background:var(--line);overflow:hidden;margin-top:18px}
+.bar i{display:block;height:100%;width:0;background:var(--grad);transition:width .5s ease}
+.stage{margin-top:14px;color:var(--fg-2);min-height:1.6em}
+.skel{display:grid;gap:12px;margin-top:28px}
+.skel div{height:88px;border-radius:var(--r-lg);background:linear-gradient(90deg,var(--surface) 0%,var(--surface-2) 50%,var(--surface) 100%);background-size:200% 100%;animation:sh 1.2s linear infinite}
+@keyframes sh{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.skel div{animation:none}.bar i{transition:none}}
+
+/* profile */
+.page-h{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+.page-h h1{font-size:1.6rem;font-weight:700}
+.page-h p{color:var(--muted);margin:6px 0 0}
+.ai-note{display:flex;gap:10px;align-items:flex-start;background:var(--fit-mid-bg);color:var(--fg);border-radius:var(--r-md);padding:12px 14px;font-size:.93rem;margin-bottom:18px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:18px;min-width:0}
+.card h3{font-size:1rem;display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.field{display:grid;gap:4px;margin-bottom:12px}
+.field label{font-size:.82rem;color:var(--muted);font-weight:500}
+.inp{width:100%;min-height:42px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--surface);padding:8px 12px}
+.inp:focus{border-color:var(--blue)}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row > .field{flex:1 1 140px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:5px 6px 5px 12px;font-size:.9rem}
+.chip button{width:22px;height:22px;border-radius:50%;border:0;background:transparent;color:var(--muted);cursor:pointer;display:grid;place-items:center;font-size:1rem;line-height:1}
+.chip button:hover{background:var(--line);color:var(--fg)}
+.chip-add{display:flex;gap:6px;margin-top:10px}
+.chip-add .inp{min-height:36px}
+.timeline{display:grid;gap:10px}
+.tl{border-left:3px solid var(--teal);padding-left:12px}
+.tl b{display:block}
+.tl small{color:var(--muted)}
+.prefs{display:flex;flex-wrap:wrap;gap:8px}
+.tog{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:999px;padding:6px 12px;cursor:pointer;font-size:.9rem;background:var(--surface)}
+.tog input{accent-color:var(--green)}
+.sticky-cta{position:sticky;bottom:0;background:linear-gradient(transparent,var(--bg) 30%);padding-block:20px 18px;display:flex;justify-content:flex-end;gap:10px;z-index:5}
+
+/* results */
+.res{display:grid;grid-template-columns:270px 1fr;gap:20px;align-items:start}
+aside.filters{position:sticky;top:calc(env(safe-area-inset-top,0px) + 84px);background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:16px}
+.filters h3{font-size:.95rem;margin-bottom:6px}
+.fgroup{border-top:1px solid var(--line);padding-block:12px}
+.fgroup:first-of-type{border-top:0;padding-top:4px}
+.fgroup .t{font-size:.82rem;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px}
+.chk{display:flex;align-items:center;gap:8px;font-size:.93rem;padding:3px 0;cursor:pointer}
+.chk input{width:17px;height:17px;accent-color:var(--blue)}
+.chk .c{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums;font-size:.85rem}
+.res-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.res-top .count{color:var(--fg-2)}
+.list{display:grid;gap:14px}
+.vc{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:16px 18px;box-shadow:var(--shadow);display:grid;gap:8px;min-width:0}
+.vc-h{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.fit{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:4px 10px;font-weight:700;font-size:.86rem;font-variant-numeric:tabular-nums}
+.fit.hi{background:var(--fit-hi-bg);color:var(--fit-hi)} .fit.mid{background:var(--fit-mid-bg);color:var(--fit-mid)} .fit.lo{background:var(--fit-lo-bg);color:var(--fit-lo)} .fit.no{background:var(--surface-2);color:var(--muted)}
+.save{background:none;border:1px solid var(--line);border-radius:999px;padding:5px 12px;cursor:pointer;display:inline-flex;gap:6px;align-items:center;font-size:.88rem;color:var(--fg-2)}
+.save[aria-pressed="true"]{color:#C0392B;border-color:#E8B4AE}
+.save svg{width:16px;height:16px}
+.vc h3{font-size:1.12rem}
+.vc .co{color:var(--fg-2)}
+.vc .money{font-weight:600;font-variant-numeric:tabular-nums}
+.tag-gov{display:inline-block;background:var(--navy);color:#fff;font-size:.75rem;font-weight:600;padding:2px 8px;border-radius:6px;margin-left:6px;vertical-align:middle}
+.reasons{list-style:none;padding:0;margin:4px 0 0;display:grid;gap:3px;font-size:.93rem}
+.reasons li{display:flex;gap:8px}
+.ok-i{color:var(--fit-hi);flex:none} .gap-i{color:var(--warn);flex:none}
+.vc-f{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:10px;margin-top:4px;font-size:.88rem;color:var(--muted)}
+.vc-f .also{font-size:.82rem}
+.empty{text-align:center;color:var(--muted);padding:40px 16px;background:var(--surface);border:1px dashed var(--line);border-radius:var(--r-lg)}
+.mobile-filter{display:none}
+
+/* modal */
+dialog{border:0;border-radius:20px;padding:0;max-width:760px;width:calc(100% - 32px);background:var(--surface);color:var(--fg);box-shadow:var(--shadow-2)}
+dialog::backdrop{background:rgba(5,15,34,.55)}
+.m-head{display:flex;gap:18px;align-items:center;padding:22px 22px 14px;border-bottom:1px solid var(--line)}
+.ring{flex:none;position:relative;width:96px;height:96px}
+.ring svg{width:96px;height:96px;transform:rotate(-90deg)}
+.ring span{position:absolute;inset:0;display:grid;place-items:center;font-weight:800;font-size:1.4rem;font-variant-numeric:tabular-nums}
+.m-body{padding:18px 22px;display:grid;gap:16px;max-height:60vh;overflow:auto}
+.m-body h4{margin:0 0 6px;font-size:.95rem}
+.breakdown{display:grid;gap:6px}
+.bd{display:grid;grid-template-columns:150px 1fr 48px;gap:10px;align-items:center;font-size:.88rem}
+.bd .track{height:8px;background:var(--surface-2);border-radius:999px;overflow:hidden;border:1px solid var(--line)}
+.bd .track i{display:block;height:100%;background:var(--grad)}
+.bd .num{text-align:right;font-variant-numeric:tabular-nums;color:var(--fg-2)}
+.tip{background:var(--fit-lo-bg);border-radius:var(--r-md);padding:12px 14px}
+.m-foot{display:flex;gap:10px;justify-content:flex-end;padding:14px 22px 20px;border-top:1px solid var(--line);flex-wrap:wrap}
+.fb{display:flex;gap:8px;align-items:center;margin-right:auto;color:var(--muted);font-size:.9rem}
+.fb button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;cursor:pointer}
+.fb button[aria-pressed="true"]{background:var(--fit-mid-bg);border-color:var(--blue)}
+
+/* saved kanban */
+.kanban{display:grid;grid-template-columns:repeat(5,minmax(180px,1fr));gap:12px;overflow-x:auto;padding-bottom:8px}
+.col{background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-lg);padding:10px;min-height:160px}
+.col h4{margin:2px 4px 10px;font-size:.88rem;display:flex;justify-content:space-between}
+.kc{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);padding:10px;margin-bottom:8px;font-size:.9rem}
+.kc b{display:block}
+.kc select{margin-top:8px;width:100%;min-height:34px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+
+footer.foot{background:var(--navy);color:#CBD7EA;margin-top:56px;padding-block:32px calc(32px + env(safe-area-inset-bottom,0px))}
+.foot .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;font-size:.9rem}
+.foot b{color:#fff}
+.bottom-nav{display:none}
+.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 16px;border-radius:12px;box-shadow:var(--shadow-2);z-index:80;font-size:.92rem}
+
+@media (max-width:900px){
+  nav.main{display:none}
+  .hero .wrap{grid-template-columns:1fr}
+  .res{grid-template-columns:1fr}
+  aside.filters{position:static;display:none}
+  aside.filters.open{display:block}
+  .mobile-filter{display:inline-flex}
+  .grid2{grid-template-columns:1fr}
+  .how{grid-template-columns:1fr}
+  .bottom-nav{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;bottom:0;z-index:50;background:var(--surface);border-top:1px solid var(--line);padding:6px max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px))}
+  .bottom-nav button{background:none;border:0;display:grid;justify-items:center;gap:2px;font-size:.72rem;color:var(--muted);padding:6px 0;cursor:pointer}
+  .bottom-nav button svg{width:22px;height:22px}
+  .bottom-nav button[aria-current="page"]{color:var(--blue);font-weight:600}
+  footer.foot{padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))}
+  .sticky-cta{bottom:calc(64px + env(safe-area-inset-bottom,0px))}
+}
+@media (max-width:560px){
+  .stats{grid-template-columns:1fr;margin-top:-24px}
+  .stat{display:flex;justify-content:space-between;align-items:center}
+  .top .logo span.txt{display:none}
+  .bd{grid-template-columns:110px 1fr 40px}
+  .m-head{flex-direction:column;align-items:flex-start}
+  .sticky-cta .btn{flex:1}
+}
+</style>
+
+<div class="demo-flag" data-i18n="demoFlag"></div>
+
+<header class="top">
+  <div class="wrap">
+    <button class="logo" data-go="home" aria-label="IshTop AI">
+      <span class="logo-mark" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M7 12h10M10 17h4"/></svg></span>
+      <span class="txt">IshTop <b>AI</b></span>
+    </button>
+    <nav class="main" aria-label="Asosiy">
+      <button data-go="home" data-i18n="navHome"></button>
+      <button data-go="results" data-i18n="navResults"></button>
+      <button data-go="saved" data-i18n="navSaved"></button>
+      <button data-go="counselor" data-i18n="navCounselor"></button>
+    </nav>
+    <div class="tools">
+      <button class="icon-btn" id="fontBtn" data-i18n-aria="fontAria"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 18 9 6l5 12M5.8 14h6.4M17 9v6M14 12h6"/></svg></button>
+      <button class="icon-btn" id="speakBtn" data-i18n-aria="speakAria"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5 6 9H3v6h3l5 4V5zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg></button>
+      <button class="icon-btn" id="themeBtn" data-i18n-aria="themeAria"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+      <label class="sr" for="langSel">Til</label>
+      <select class="lang" id="langSel">
+        <option value="uz">🇺🇿 O'zb</option>
+        <option value="uzc">🇺🇿 Ўзб</option>
+        <option value="ru">🇷🇺 Рус</option>
+        <option value="en">🇬🇧 Eng</option>
+      </select>
+    </div>
+  </div>
+</header>
+
+<main id="app"></main>
+
+<footer class="foot">
+  <div class="wrap">
+    <div><b>IshTop AI</b><br><span data-i18n="footNote"></span></div>
+    <div data-i18n="footSources"></div>
+    <div>© 2026 · <span data-i18n="footRights"></span></div>
+  </div>
+</footer>
+
+<nav class="bottom-nav" aria-label="Mobil">
+  <button data-go="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/></svg><span data-i18n="navHome"></span></button>
+  <button data-go="results"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span data-i18n="navResults"></span></button>
+  <button data-go="saved"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-4.5-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.5-9 9-9 9z"/></svg><span data-i18n="navSaved"></span></button>
+  <button data-go="counselor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/></svg><span data-i18n="navCounselor"></span></button>
+</nav>
+
+<dialog id="vdlg" aria-labelledby="vdTitle"></dialog>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+/* ============ i18n ============ */
+const I18N={
+uz:{demoFlag:"DEMO · barcha vakansiyalar va profil — namuna ma'lumot, AI tahlili simulyatsiya qilingan",
+navHome:"Bosh sahifa",navResults:"Natijalar",navSaved:"Saqlanganlar",navCounselor:"Maslahatchi",
+fontAria:"Shrift o'lchamini kattalashtirish",speakAria:"Sahifani ovoz chiqarib o'qish",themeAria:"Tungi rejim",
+eyebrow:"CV asosida ish topish",heroA:"CV'ingizni yuklang —",heroB:"mos ishni AI topadi",
+lead:"hh.uz, vacancy.gov.uz va boshqa saytlardagi vakansiyalar bitta oynada. 30 soniyada sizga eng mos ishlar reytingi va har biri nega mosligi.",
+dzTitle:"CV'ingizni shu yerga tashlang yoki tanlang",dzSub:"PDF, DOCX, rasm · 10 MB gacha · Ma'lumotlaringiz himoyalangan",
+consent:"Roziman: CV'im ishga moslashtirish uchun qayta ishlanadi va AI-provayderga (chet elga) yuboriladi. Istalgan vaqtda o'chira olaman.",privacy:"Maxfiylik siyosati",
+noCv:"CV yo'qmi? Formani to'ldiring",sample:"Namuna CV bilan sinash",needConsent:"Davom etish uchun rozilik belgisini qo'ying.",badType:"Fayl o'qilmadi. Iltimos, PDF, DOCX yoki rasm yuklang.",tooBig:"Fayl 10 MB dan katta. Kichikroq faylni tanlang.",
+stActive:"faol vakansiya",stSources:"manba ulangan",stToday:"bugun qo'shildi",
+howT:"Qanday ishlaydi",howS:"Uch qadam, ro'yxatdan o'tish shart emas.",
+h1t:"CV yuklang",h1p:"PDF, Word yoki telefon rasmi. CV bo'lmasa — oddiy forma.",
+h2t:"Profilni tekshiring",h2p:"AI ajratgan ko'nikma va tajribani tasdiqlang yoki tuzating.",
+h3t:"Mos ishlarni ko'ring",h3p:"Moslik bali, nega mos, nima yetishmaydi va ariza uchun maslahat.",
+regT:"Hududlar bo'yicha vakansiyalar",regS:"Akademiya filiallari joylashgan shaharlar ajratib ko'rsatilgan.",
+srcT:"Manbalar",srcOk:"ulangan",srcWait:"ruxsat kutilmoqda",srcOff:"tekshirilmoqda",
+faqT:"Ko'p so'raladigan savollar",
+q1:"CV'im kimga ko'rinadi?",a1:"Hech kimga. CV faqat moslashtirish uchun ishlatiladi. Mehmon rejimida 24 soatdan keyin avtomatik o'chiriladi.",
+q2:"Bu xizmat pullikmi?",a2:"Ish izlovchilar uchun bepul.",
+q3:"Arizani shu yerda yuboramanmi?",a3:"Yo'q. Har bir kartochkada asl e'longa havola bor — ariza o'sha saytda yuboriladi.",
+step1:"CV yuklash",step2:"Profilni tasdiqlash",step3:"Natijalar",
+ld1:"CV o'qilmoqda…",ld2:"Ko'nikmalar aniqlanmoqda…",ld3:"1 240 ta vakansiya ko'rib chiqilmoqda…",ld4:"Moslik izohlari tayyorlanmoqda…",
+pfT:"Profilingiz",pfS:"AI xato qilgan bo'lsa, to'g'rilang. Har bir maydonni tahrirlash mumkin.",
+aiNote:"AI sizning CV'ingizdan quyidagilarni ajratdi. Ko'nikmalarni qo'shing yoki o'chiring — natijalar shunga qarab o'zgaradi.",
+cMain:"Asosiy ma'lumot",fName:"Ism",fRegion:"Hudud",fPos:"Istalgan lavozim",fLevel:"Daraja",fExp:"Tajriba (yil)",
+cSkills:"Ko'nikmalar (hard skills)",cSoft:"Shaxsiy sifatlar",cLang:"Tillar",cExp:"Ish tajribasi",cEdu:"Ta'lim",cPref:"Afzalliklar",
+fSalary:"Minimal maosh (so'm)",addPh:"Ko'nikma qo'shish",add:"Qo'shish",
+remote:"Masofaviy ishga tayyorman",reloc:"Boshqa shaharga ko'chishga tayyorman",ftFull:"To'liq stavka",ftPart:"Yarim stavka",ftIntern:"Stajirovka",
+findBtn:"Vakansiyalarni topish",backBtn:"Orqaga",
+resT:"Sizga mos vakansiyalar",found:"ta mos vakansiya topildi",
+fRegionT:"Hudud",fSalaryT:"Maosh",fTypeT:"Ish turi",fSrcT:"Manba",fGovOnly:"Faqat davlat xizmati",fShowLow:"55% dan pastlarni ham ko'rsatish",fAny:"Farqi yo'q",
+sortBy:"Saralash",sFit:"Moslik",sDate:"Sana",sSalary:"Maosh",filters:"Filtrlar",reset:"Tozalash",
+lvHi:"Juda mos",lvMid:"Mos",lvLo:"Qisman mos",lvNo:"Kam mos",
+saveL:"Saqlash",savedL:"Saqlangan",more:"Batafsil",daysAgo:"kun oldin",today:"bugun",also:"Shuningdek:",gov:"Davlat xizmati",
+noSalary:"Maosh kelishiladi",perMonth:"so'm",
+emptyRes:"Bu filtrlar bo'yicha vakansiya yo'q. Filtrlarni yumshating.",
+whyT:"Nega mos",gapT:"Nima yetishmaydi",tipT:"Maslahat",bdT:"Ball tarkibi",aiAdj:"AI tuzatish",
+bTitle:"Lavozim",bSkills:"Ko'nikmalar",bExp:"Tajriba",bEdu:"Ta'lim",bLoc:"Joylashuv",bSal:"Maosh",bLang:"Tillar",
+open:"Asl e'longa o'tish",fbQ:"Mosmi?",fbYes:"👍 Mos",fbNo:"👎 Mos emas",fbThanks:"Rahmat! Keyingi qidiruvda hisobga olinadi.",close:"Yopish",
+svT:"Saqlangan vakansiyalar",svS:"Ariza holatini kuzating.",svEmpty:"Hali hech narsa saqlanmagan. Natijalarda ♡ ni bosing.",
+k1:"Rejalashtirildi",k2:"Yuborildi",k3:"Suhbat",k4:"Rad etildi",k5:"Taklif",
+csT:"Maslahatchi rejimi",csS:"Bitiruvchilar uchun bir nechta CV — har biriga eng mos vakansiyalar. (2-navbatdagi funksiya, namuna)",csCol1:"Bitiruvchi",csCol2:"Yo'nalish",csCol3:"Eng yaxshi moslik",csCol4:"Mos vakansiyalar",csExport:"Excel'ga eksport",csNote:"Eksport demo versiyada o'chirilgan.",
+noProfile:"Avval CV yuklang yoki namuna CV bilan sinab ko'ring.",
+footNote:"CV asosida mos vakansiyalarni topuvchi platforma.",footSources:"Har bir vakansiya asl manbaga havola qiladi.",footRights:"Tarmoqlararo kasb-hunar akademiyasi",
+expYears:"yil tajriba",need:"talab",yrs:"yil",
+whySkill:"Ko'nikma mos:",whyTitle:"Lavozim istagingizga mos",whyLoc:"Sizning hududingizda",whyRemote:"Masofaviy ish",whyEdu:"Ta'lim talabi bajariladi",whyExp:"Tajriba yetarli",whySal:"Maosh kutganingizga mos",
+gapSkill:"Talab qilinadi:",gapLang:"Til talabi:",gapExp:"Tajriba talabi:",gapLoc:"Boshqa hudud — ko'chish kerak",gapSal:"Maosh kutganingizdan past",
+spoken:"Ovozli o'qish bu brauzerda ishlamadi.",toastSaved:"Saqlandi",toastRemoved:"Saqlanganlardan olib tashlandi",
+types:{full:"To'liq stavka",part:"Yarim stavka",remote:"Masofaviy",shift:"Smenali",intern:"Stajirovka"},
+levels:{intern:"Stajyor",junior:"Junior",middle:"Middle",senior:"Senior",lead:"Lead"}},
+
+uzc:{demoFlag:"ДЕМО · барча вакансиялар ва профиль — намуна маълумот, AI таҳлили симуляция қилинган",
+navHome:"Бош саҳифа",navResults:"Натижалар",navSaved:"Сақланганлар",navCounselor:"Маслаҳатчи",
+fontAria:"Шрифт ўлчамини катталаштириш",speakAria:"Саҳифани овоз чиқариб ўқиш",themeAria:"Тунги режим",
+eyebrow:"CV асосида иш топиш",heroA:"CV'ингизни юкланг —",heroB:"мос ишни AI топади",
+lead:"hh.uz, vacancy.gov.uz ва бошқа сайтлардаги вакансиялар битта ойнада. 30 сонияда сизга энг мос ишлар рейтинги ва ҳар бири нега мослиги.",
+dzTitle:"CV'ингизни шу ерга ташланг ёки танланг",dzSub:"PDF, DOCX, расм · 10 МБ гача · Маълумотларингиз ҳимояланган",
+consent:"Розиман: CV'им ишга мослаштириш учун қайта ишланади ва AI-провайдерга (чет элга) юборилади. Исталган вақтда ўчира оламан.",privacy:"Махфийлик сиёсати",
+noCv:"CV йўқми? Формани тўлдиринг",sample:"Намуна CV билан синаш",needConsent:"Давом этиш учун розилик белгисини қўйинг.",badType:"Файл ўқилмади. Илтимос, PDF, DOCX ёки расм юкланг.",tooBig:"Файл 10 МБ дан катта. Кичикроқ файлни танланг.",
+stActive:"фаол вакансия",stSources:"манба уланган",stToday:"бугун қўшилди",
+howT:"Қандай ишлайди",howS:"Уч қадам, рўйхатдан ўтиш шарт эмас.",
+h1t:"CV юкланг",h1p:"PDF, Word ёки телефон расми. CV бўлмаса — оддий форма.",
+h2t:"Профилни текширинг",h2p:"AI ажратган кўникма ва тажрибани тасдиқланг ёки тузатинг.",
+h3t:"Мос ишларни кўринг",h3p:"Мослик бали, нега мос, нима етишмайди ва ариза учун маслаҳат.",
+regT:"Ҳудудлар бўйича вакансиялар",regS:"Академия филиаллари жойлашган шаҳарлар ажратиб кўрсатилган.",
+srcT:"Манбалар",srcOk:"уланган",srcWait:"рухсат кутилмоқда",srcOff:"текширилмоқда",
+faqT:"Кўп сўраладиган саволлар",
+q1:"CV'им кимга кўринади?",a1:"Ҳеч кимга. CV фақат мослаштириш учун ишлатилади. Меҳмон режимида 24 соатдан кейин автоматик ўчирилади.",
+q2:"Бу хизмат пулликми?",a2:"Иш изловчилар учун бепул.",
+q3:"Аризани шу ерда юбораманми?",a3:"Йўқ. Ҳар бир карточкада асл эълонга ҳавола бор — ариза ўша сайтда юборилади.",
+step1:"CV юклаш",step2:"Профилни тасдиқлаш",step3:"Натижалар",
+ld1:"CV ўқилмоқда…",ld2:"Кўникмалар аниқланмоқда…",ld3:"1 240 та вакансия кўриб чиқилмоқда…",ld4:"Мослик изоҳлари тайёрланмоқда…",
+pfT:"Профилингиз",pfS:"AI хато қилган бўлса, тўғриланг. Ҳар бир майдонни таҳрирлаш мумкин.",
+aiNote:"AI сизнинг CV'ингиздан қуйидагиларни ажратди. Кўникмаларни қўшинг ёки ўчиринг — натижалар шунга қараб ўзгаради.",
+cMain:"Асосий маълумот",fName:"Исм",fRegion:"Ҳудуд",fPos:"Исталган лавозим",fLevel:"Даража",fExp:"Тажриба (йил)",
+cSkills:"Кўникмалар (hard skills)",cSoft:"Шахсий сифатлар",cLang:"Тиллар",cExp:"Иш тажрибаси",cEdu:"Таълим",cPref:"Афзалликлар",
+fSalary:"Минимал маош (сўм)",addPh:"Кўникма қўшиш",add:"Қўшиш",
+remote:"Масофавий ишга тайёрман",reloc:"Бошқа шаҳарга кўчишга тайёрман",ftFull:"Тўлиқ ставка",ftPart:"Ярим ставка",ftIntern:"Стажировка",
+findBtn:"Вакансияларни топиш",backBtn:"Орқага",
+resT:"Сизга мос вакансиялар",found:"та мос вакансия топилди",
+fRegionT:"Ҳудуд",fSalaryT:"Маош",fTypeT:"Иш тури",fSrcT:"Манба",fGovOnly:"Фақат давлат хизмати",fShowLow:"55% дан пастларни ҳам кўрсатиш",fAny:"Фарқи йўқ",
+sortBy:"Саралаш",sFit:"Мослик",sDate:"Сана",sSalary:"Маош",filters:"Филтрлар",reset:"Тозалаш",
+lvHi:"Жуда мос",lvMid:"Мос",lvLo:"Қисман мос",lvNo:"Кам мос",
+saveL:"Сақлаш",savedL:"Сақланган",more:"Батафсил",daysAgo:"кун олдин",today:"бугун",also:"Шунингдек:",gov:"Давлат хизмати",
+noSalary:"Маош келишилади",perMonth:"сўм",
+emptyRes:"Бу филтрлар бўйича вакансия йўқ. Филтрларни юмшатинг.",
+whyT:"Нега мос",gapT:"Нима етишмайди",tipT:"Маслаҳат",bdT:"Балл таркиби",aiAdj:"AI тузатиш",
+bTitle:"Лавозим",bSkills:"Кўникмалар",bExp:"Тажриба",bEdu:"Таълим",bLoc:"Жойлашув",bSal:"Маош",bLang:"Тиллар",
+open:"Асл эълонга ўтиш",fbQ:"Мосми?",fbYes:"👍 Мос",fbNo:"👎 Мос эмас",fbThanks:"Раҳмат! Кейинги қидирувда ҳисобга олинади.",close:"Ёпиш",
+svT:"Сақланган вакансиялар",svS:"Ариза ҳолатини кузатинг.",svEmpty:"Ҳали ҳеч нарса сақланмаган. Натижаларда ♡ ни босинг.",
+k1:"Режалаштирилди",k2:"Юборилди",k3:"Суҳбат",k4:"Рад этилди",k5:"Таклиф",
+csT:"Маслаҳатчи режими",csS:"Битирувчилар учун бир нечта CV — ҳар бирига энг мос вакансиялар. (2-навбатдаги функция, намуна)",csCol1:"Битирувчи",csCol2:"Йўналиш",csCol3:"Энг яхши мослик",csCol4:"Мос вакансиялар",csExport:"Excel'га экспорт",csNote:"Экспорт демо версияда ўчирилган.",
+noProfile:"Аввал CV юкланг ёки намуна CV билан синаб кўринг.",
+footNote:"CV асосида мос вакансияларни топувчи платформа.",footSources:"Ҳар бир вакансия асл манбага ҳавола қилади.",footRights:"Тармоқлараро касб-ҳунар академияси",
+expYears:"йил тажриба",need:"талаб",yrs:"йил",
+whySkill:"Кўникма мос:",whyTitle:"Лавозим истагингизга мос",whyLoc:"Сизнинг ҳудудингизда",whyRemote:"Масофавий иш",whyEdu:"Таълим талаби бажарилади",whyExp:"Тажриба етарли",whySal:"Маош кутганингизга мос",
+gapSkill:"Талаб қилинади:",gapLang:"Тил талаби:",gapExp:"Тажриба талаби:",gapLoc:"Бошқа ҳудуд — кўчиш керак",gapSal:"Маош кутганингиздан паст",
+spoken:"Овозли ўқиш бу браузерда ишламади.",toastSaved:"Сақланди",toastRemoved:"Сақланганлардан олиб ташланди",
+types:{full:"Тўлиқ ставка",part:"Ярим ставка",remote:"Масофавий",shift:"Сменали",intern:"Стажировка"},
+levels:{intern:"Стажёр",junior:"Junior",middle:"Middle",senior:"Senior",lead:"Lead"}},
+
+ru:{demoFlag:"ДЕМО · все вакансии и профиль — примерные данные, AI-анализ смоделирован",
+navHome:"Главная",navResults:"Результаты",navSaved:"Избранное",navCounselor:"Консультант",
+fontAria:"Увеличить шрифт",speakAria:"Прочитать страницу вслух",themeAria:"Тёмная тема",
+eyebrow:"Поиск работы по резюме",heroA:"Загрузите резюме —",heroB:"AI найдёт подходящую работу",
+lead:"Вакансии с hh.uz, vacancy.gov.uz и других сайтов в одном окне. За 30 секунд — рейтинг самых подходящих вакансий и объяснение, почему они подходят.",
+dzTitle:"Перетащите резюме сюда или выберите файл",dzSub:"PDF, DOCX, фото · до 10 МБ · Ваши данные защищены",
+consent:"Согласен(на): резюме обрабатывается для подбора вакансий и передаётся AI-провайдеру (за рубеж). Могу удалить в любой момент.",privacy:"Политика конфиденциальности",
+noCv:"Нет резюме? Заполните форму",sample:"Попробовать с примером резюме",needConsent:"Отметьте согласие, чтобы продолжить.",badType:"Файл не прочитан. Загрузите PDF, DOCX или фото.",tooBig:"Файл больше 10 МБ. Выберите файл поменьше.",
+stActive:"активных вакансий",stSources:"источника подключено",stToday:"добавлено сегодня",
+howT:"Как это работает",howS:"Три шага, регистрация не нужна.",
+h1t:"Загрузите резюме",h1p:"PDF, Word или фото с телефона. Нет резюме — простая форма.",
+h2t:"Проверьте профиль",h2p:"Подтвердите или исправьте навыки и опыт, найденные AI.",
+h3t:"Смотрите подходящие вакансии",h3p:"Балл соответствия, почему подходит, чего не хватает и совет для отклика.",
+regT:"Вакансии по регионам",regS:"Выделены города, где есть филиалы академии.",
+srcT:"Источники",srcOk:"подключён",srcWait:"ждём разрешения",srcOff:"проверяется",
+faqT:"Частые вопросы",
+q1:"Кто увидит моё резюме?",a1:"Никто. Резюме используется только для подбора. В гостевом режиме удаляется автоматически через 24 часа.",
+q2:"Это платно?",a2:"Для соискателей бесплатно.",
+q3:"Откликаться здесь?",a3:"Нет. В каждой карточке есть ссылка на исходное объявление — отклик отправляется там.",
+step1:"Загрузка резюме",step2:"Проверка профиля",step3:"Результаты",
+ld1:"Читаем резюме…",ld2:"Определяем навыки…",ld3:"Просматриваем 1 240 вакансий…",ld4:"Готовим пояснения…",
+pfT:"Ваш профиль",pfS:"Если AI ошибся — исправьте. Каждое поле можно редактировать.",
+aiNote:"AI извлёк из резюме следующее. Добавляйте и удаляйте навыки — результаты пересчитаются.",
+cMain:"Основное",fName:"Имя",fRegion:"Регион",fPos:"Желаемая должность",fLevel:"Уровень",fExp:"Опыт (лет)",
+cSkills:"Навыки (hard skills)",cSoft:"Личные качества",cLang:"Языки",cExp:"Опыт работы",cEdu:"Образование",cPref:"Предпочтения",
+fSalary:"Минимальная зарплата (сум)",addPh:"Добавить навык",add:"Добавить",
+remote:"Готов(а) к удалённой работе",reloc:"Готов(а) к переезду",ftFull:"Полная занятость",ftPart:"Частичная",ftIntern:"Стажировка",
+findBtn:"Найти вакансии",backBtn:"Назад",
+resT:"Подходящие вам вакансии",found:"подходящих вакансий",
+fRegionT:"Регион",fSalaryT:"Зарплата",fTypeT:"Тип занятости",fSrcT:"Источник",fGovOnly:"Только госслужба",fShowLow:"Показать ниже 55%",fAny:"Не важно",
+sortBy:"Сортировка",sFit:"Соответствие",sDate:"Дата",sSalary:"Зарплата",filters:"Фильтры",reset:"Сбросить",
+lvHi:"Отлично подходит",lvMid:"Подходит",lvLo:"Частично",lvNo:"Слабо",
+saveL:"Сохранить",savedL:"Сохранено",more:"Подробнее",daysAgo:"дн. назад",today:"сегодня",also:"Также:",gov:"Госслужба",
+noSalary:"З/п по договорённости",perMonth:"сум",
+emptyRes:"По этим фильтрам вакансий нет. Ослабьте фильтры.",
+whyT:"Почему подходит",gapT:"Чего не хватает",tipT:"Совет",bdT:"Из чего балл",aiAdj:"Поправка AI",
+bTitle:"Должность",bSkills:"Навыки",bExp:"Опыт",bEdu:"Образование",bLoc:"Локация",bSal:"Зарплата",bLang:"Языки",
+open:"Перейти к объявлению",fbQ:"Подходит?",fbYes:"👍 Да",fbNo:"👎 Нет",fbThanks:"Спасибо! Учтём при следующем поиске.",close:"Закрыть",
+svT:"Сохранённые вакансии",svS:"Отслеживайте статус откликов.",svEmpty:"Пока ничего не сохранено. Нажмите ♡ в результатах.",
+k1:"Запланировано",k2:"Отправлено",k3:"Собеседование",k4:"Отказ",k5:"Оффер",
+csT:"Режим консультанта",csS:"Несколько резюме выпускников — лучшие вакансии для каждого. (Функция 2-й очереди, пример)",csCol1:"Выпускник",csCol2:"Направление",csCol3:"Лучшее соответствие",csCol4:"Подходящих вакансий",csExport:"Экспорт в Excel",csNote:"Экспорт отключён в демо.",
+noProfile:"Сначала загрузите резюме или попробуйте пример.",
+footNote:"Платформа подбора вакансий по резюме.",footSources:"Каждая вакансия ссылается на исходный источник.",footRights:"Межотраслевая академия профессий",
+expYears:"лет опыта",need:"нужно",yrs:"лет",
+whySkill:"Навык совпадает:",whyTitle:"Совпадает с желаемой должностью",whyLoc:"В вашем регионе",whyRemote:"Удалённая работа",whyEdu:"Образование подходит",whyExp:"Опыта достаточно",whySal:"Зарплата соответствует ожиданиям",
+gapSkill:"Требуется:",gapLang:"Язык:",gapExp:"Требуемый опыт:",gapLoc:"Другой регион — нужен переезд",gapSal:"Зарплата ниже ожиданий",
+spoken:"Озвучивание не работает в этом браузере.",toastSaved:"Сохранено",toastRemoved:"Удалено из избранного",
+types:{full:"Полная",part:"Частичная",remote:"Удалённо",shift:"Сменная",intern:"Стажировка"},
+levels:{intern:"Стажёр",junior:"Junior",middle:"Middle",senior:"Senior",lead:"Lead"}},
+
+en:{demoFlag:"DEMO · all vacancies and the profile are sample data; AI analysis is simulated",
+navHome:"Home",navResults:"Results",navSaved:"Saved",navCounselor:"Counselor",
+fontAria:"Increase font size",speakAria:"Read the page aloud",themeAria:"Dark mode",
+eyebrow:"Find work from your CV",heroA:"Upload your CV —",heroB:"AI finds the right job",
+lead:"Vacancies from hh.uz, vacancy.gov.uz and other sites in one place. In 30 seconds: a ranked list of your best matches and why each one fits.",
+dzTitle:"Drop your CV here or choose a file",dzSub:"PDF, DOCX, image · up to 10 MB · Your data is protected",
+consent:"I agree: my CV is processed for job matching and sent to an AI provider (abroad). I can delete it at any time.",privacy:"Privacy policy",
+noCv:"No CV? Fill in a form",sample:"Try with a sample CV",needConsent:"Tick the consent box to continue.",badType:"We couldn't read the file. Upload a PDF, DOCX or image.",tooBig:"The file is over 10 MB. Choose a smaller file.",
+stActive:"active vacancies",stSources:"sources connected",stToday:"added today",
+howT:"How it works",howS:"Three steps, no sign-up needed.",
+h1t:"Upload your CV",h1p:"PDF, Word or a phone photo. No CV? A simple form.",
+h2t:"Check your profile",h2p:"Confirm or fix the skills and experience the AI found.",
+h3t:"See matching jobs",h3p:"Match score, why it fits, what's missing and a tip before you apply.",
+regT:"Vacancies by region",regS:"Cities with academy branches are highlighted.",
+srcT:"Sources",srcOk:"connected",srcWait:"awaiting permission",srcOff:"being checked",
+faqT:"FAQ",
+q1:"Who sees my CV?",a1:"No one. It is used only for matching. In guest mode it is deleted automatically after 24 hours.",
+q2:"Is it paid?",a2:"Free for job seekers.",
+q3:"Do I apply here?",a3:"No. Every card links to the original posting; you apply there.",
+step1:"Upload CV",step2:"Confirm profile",step3:"Results",
+ld1:"Reading your CV…",ld2:"Finding your skills…",ld3:"Checking 1,240 vacancies…",ld4:"Writing match explanations…",
+pfT:"Your profile",pfS:"If the AI got something wrong, fix it. Every field is editable.",
+aiNote:"The AI extracted the following from your CV. Add or remove skills and the results update.",
+cMain:"Basics",fName:"Name",fRegion:"Region",fPos:"Desired position",fLevel:"Level",fExp:"Experience (years)",
+cSkills:"Hard skills",cSoft:"Soft skills",cLang:"Languages",cExp:"Work experience",cEdu:"Education",cPref:"Preferences",
+fSalary:"Minimum salary (UZS)",addPh:"Add a skill",add:"Add",
+remote:"Open to remote work",reloc:"Willing to relocate",ftFull:"Full-time",ftPart:"Part-time",ftIntern:"Internship",
+findBtn:"Find vacancies",backBtn:"Back",
+resT:"Vacancies that fit you",found:"matching vacancies",
+fRegionT:"Region",fSalaryT:"Salary",fTypeT:"Employment type",fSrcT:"Source",fGovOnly:"Government jobs only",fShowLow:"Also show below 55%",fAny:"Any",
+sortBy:"Sort",sFit:"Match",sDate:"Date",sSalary:"Salary",filters:"Filters",reset:"Reset",
+lvHi:"Great match",lvMid:"Good match",lvLo:"Partial match",lvNo:"Weak match",
+saveL:"Save",savedL:"Saved",more:"Details",daysAgo:"days ago",today:"today",also:"Also on:",gov:"Civil service",
+noSalary:"Salary negotiable",perMonth:"UZS",
+emptyRes:"No vacancies for these filters. Try loosening them.",
+whyT:"Why it fits",gapT:"What's missing",tipT:"Tip",bdT:"Score breakdown",aiAdj:"AI adjustment",
+bTitle:"Position",bSkills:"Skills",bExp:"Experience",bEdu:"Education",bLoc:"Location",bSal:"Salary",bLang:"Languages",
+open:"Open original posting",fbQ:"Is this a fit?",fbYes:"👍 Yes",fbNo:"👎 No",fbThanks:"Thanks! We'll use this next time.",close:"Close",
+svT:"Saved vacancies",svS:"Track where each application stands.",svEmpty:"Nothing saved yet. Tap ♡ in the results.",
+k1:"Planned",k2:"Applied",k3:"Interview",k4:"Rejected",k5:"Offer",
+csT:"Counselor mode",csS:"Several graduates' CVs, best vacancies for each. (Phase-2 feature, sample)",csCol1:"Graduate",csCol2:"Field",csCol3:"Best match",csCol4:"Matching vacancies",csExport:"Export to Excel",csNote:"Export is disabled in the demo.",
+noProfile:"Upload a CV first, or try the sample CV.",
+footNote:"Matches your CV to vacancies across Uzbekistan.",footSources:"Every vacancy links to its original source.",footRights:"Interdisciplinary vocational academy",
+expYears:"years of experience",need:"required",yrs:"yrs",
+whySkill:"Skill match:",whyTitle:"Matches your desired position",whyLoc:"In your region",whyRemote:"Remote work",whyEdu:"Education requirement met",whyExp:"Enough experience",whySal:"Salary meets your expectation",
+gapSkill:"Requires:",gapLang:"Language:",gapExp:"Experience required:",gapLoc:"Different region — relocation needed",gapSal:"Salary below your expectation",
+spoken:"Read-aloud isn't available in this browser.",toastSaved:"Saved",toastRemoved:"Removed from saved",
+types:{full:"Full-time",part:"Part-time",remote:"Remote",shift:"Shifts",intern:"Internship"},
+levels:{intern:"Intern",junior:"Junior",middle:"Middle",senior:"Senior",lead:"Lead"}}
+};
+let lang="uz";
+const t=k=>(I18N[lang][k]??I18N.uz[k]??k);
+
+/* ============ data (SAMPLE) ============ */
+const REGIONS=["Toshkent sh.","Toshkent vil.","Navoiy","Qashqadaryo","Samarqand","Buxoro","Farg'ona","Andijon","Namangan","Jizzax","Sirdaryo","Surxondaryo","Xorazm","Qoraqalpog'iston R."];
+const REG_COUNT={"Toshkent sh.":412,"Toshkent vil.":138,"Navoiy":96,"Qashqadaryo":104,"Samarqand":121,"Buxoro":77,"Farg'ona":89,"Andijon":64,"Namangan":58,"Jizzax":31,"Sirdaryo":27,"Surxondaryo":42,"Xorazm":46,"Qoraqalpog'iston R.":35};
+const ACADEMY=["Toshkent sh.","Toshkent vil.","Navoiy","Qashqadaryo"]; // Toshkent, Chirchiq (Toshkent vil.), Navoiy, Qarshi
+const EDU_RANK={orta:1,"orta-maxsus":2,bakalavr:3,magistr:4};
+const SAMPLE_PROFILE={
+  name:"Namuna Nomzod",region:"Navoiy",positions:"Kimyo texnologi",level:"middle",exp:3,
+  skills:["Kimyoviy tahlil","Laboratoriya jihozlari","Sifat nazorati","Xromatografiya","GOST / ISO standartlari","MS Excel"],
+  soft:["Jamoada ishlash","Mas'uliyat","Aniqlik"],
+  langs:[{n:"O'zbek",l:"ona tili"},{n:"Rus",l:"B2"},{n:"Ingliz",l:"A2"}],
+  jobs:[{title:"Laborant-kimyogar",company:"Kimyo zavodi (namuna)",period:"2022 – hozir"},{title:"Stajyor-texnolog",company:"Polimer sexi (namuna)",period:"2021 – 2022"}],
+  edu:[{deg:"Magistr",field:"Kimyoviy texnologiya",inst:"Oliy ta'lim muassasasi (namuna)",year:"2026"}],
+  eduLevel:"magistr",salary:7000000,remote:false,reloc:true,ft:{full:true,part:false,intern:false}
+};
+const LANG_LV={A1:1,A2:2,B1:3,B2:4,C1:5,C2:6,"ona tili":7};
+const VAC=[
+ {id:"v1",title:"Kimyo texnologi",kw:["kimyo","texnolog"],company:"Zarafshon Polimer MChJ",region:"Navoiy",city:"Navoiy",min:8000000,max:12000000,type:"full",exp:3,edu:"magistr",skills:["Kimyoviy tahlil","Sifat nazorati","GOST / ISO standartlari","Texnologik reglament"],langs:[{n:"Rus",l:"B1"},{n:"Ingliz",l:"B2"}],src:"hh.uz",also:["olx.uz"],days:2,gov:false,ai:4,tip:"Ingliz tilini B2 ga yetkazish rejangizni xatda yozing — reglamentlar ingliz tilida."},
+ {id:"v2",title:"Laborant-kimyogar",kw:["laborant","kimyo"],company:"Orol Kimyo Sanoat AJ",region:"Navoiy",city:"Zarafshon",min:6500000,max:8500000,type:"shift",exp:1,edu:"bakalavr",skills:["Kimyoviy tahlil","Laboratoriya jihozlari","Xromatografiya"],langs:[{n:"Rus",l:"B1"}],src:"olx.uz",also:[],days:1,gov:false,ai:2,tip:"Smenali grafikka tayyorligingizni birinchi qatorda ayting."},
+ {id:"v3",title:"Sifat nazorati muhandisi",kw:["sifat","muhandis","kimyo"],company:"Qarshi Gaz Kimyo MChJ",region:"Qashqadaryo",city:"Qarshi",min:9000000,max:14000000,type:"full",exp:3,edu:"bakalavr",skills:["Sifat nazorati","GOST / ISO standartlari","MS Excel","Ichki audit"],langs:[{n:"Rus",l:"B2"}],src:"hh.uz",also:[],days:4,gov:false,ai:3,tip:"ISO 9001 bo'yicha qisqa onlayn kurs sertifikati ustunlik beradi."},
+ {id:"v4",title:"Bosh mutaxassis (ekologik monitoring)",kw:["ekolog","kimyo","mutaxassis"],company:"Viloyat ekologiya boshqarmasi (namuna)",region:"Navoiy",city:"Navoiy",min:7200000,max:7200000,type:"full",exp:2,edu:"bakalavr",skills:["Kimyoviy tahlil","Ekologik me'yorlar","Hisobot yuritish"],langs:[{n:"Rus",l:"B1"}],src:"vacancy.gov.uz",also:[],days:3,gov:true,ai:1,tip:"Davlat xizmatiga test sinovi bor — qonunchilik bo'yicha savollarga tayyorlaning."},
+ {id:"v5",title:"Analitik kimyogar",kw:["kimyo","analitik"],company:"EkoLab Analitika",region:"Toshkent sh.",city:"Toshkent",min:10000000,max:15000000,type:"full",exp:3,edu:"magistr",skills:["Xromatografiya","Kimyoviy tahlil","Spektroskopiya","Laboratoriya jihozlari"],langs:[{n:"Ingliz",l:"B1"},{n:"Rus",l:"B2"}],src:"hh.uz",also:["olx.uz"],days:0,gov:false,ai:5,tip:"Xromatografiya bo'yicha bajargan aniq tahlil turlarini (GC/HPLC) sanab o'ting."},
+ {id:"v6",title:"Kimyo texnologiyasi o'qituvchisi",kw:["kimyo","texnolog","o'qituvchi"],company:"Politexnikum (namuna)",region:"Toshkent vil.",city:"Chirchiq",min:5500000,max:7000000,type:"part",exp:1,edu:"magistr",skills:["Kimyoviy tahlil","Pedagogika","Laboratoriya jihozlari"],langs:[{n:"Rus",l:"B1"}],src:"vacancy.gov.uz",also:[],days:6,gov:true,ai:0,tip:"Namuna dars ishlanmasini arizaga ilova qiling."},
+ {id:"v7",title:"Texnolog (oziq-ovqat ishlab chiqarish)",kw:["texnolog"],company:"Samarqand Food Industry",region:"Samarqand",city:"Samarqand",min:7000000,max:9000000,type:"full",exp:2,edu:"bakalavr",skills:["Sifat nazorati","HACCP","Texnologik reglament"],langs:[{n:"Rus",l:"B1"}],src:"olx.uz",also:[],days:5,gov:false,ai:-3,tip:"Oziq-ovqat sohasiga o'tish sababini qisqa yozing."},
+ {id:"v8",title:"Laboratoriya mudiri",kw:["laborator","mudir","kimyo"],company:"Farm Lab Toshkent",region:"Toshkent sh.",city:"Toshkent",min:15000000,max:20000000,type:"full",exp:6,edu:"magistr",skills:["Laboratoriya jihozlari","Jamoa boshqaruvi","GMP","Kimyoviy tahlil"],langs:[{n:"Ingliz",l:"B2"},{n:"Rus",l:"C1"}],src:"hh.uz",also:[],days:8,gov:false,ai:-2,tip:"Hozircha ambitsiyali — 2–3 yildan keyin qayta ko'rib chiqing."},
+ {id:"v9",title:"Ekolog-kimyogar (masofaviy hisobotlar)",kw:["ekolog","kimyo"],company:"GreenData Consulting",region:"Toshkent sh.",city:"Toshkent",min:6000000,max:9000000,type:"remote",exp:1,edu:"bakalavr",skills:["Ekologik me'yorlar","MS Excel","Hisobot yuritish"],langs:[{n:"Ingliz",l:"B1"}],src:"hh.uz",also:[],days:2,gov:false,ai:1,tip:"Excel'da qilgan hisobot namunangizni portfolio sifatida yuboring."},
+ {id:"v10",title:"Stajyor-texnolog",kw:["texnolog","stajyor"],company:"Chirchiq Agro-Kimyo AJ",region:"Toshkent vil.",city:"Chirchiq",min:3500000,max:4500000,type:"intern",exp:0,edu:"bakalavr",skills:["Kimyoviy tahlil","Laboratoriya jihozlari"],langs:[],src:"hh.uz",also:[],days:1,gov:false,ai:-6,tip:"Tajribangiz yuqori — mutaxassis lavozimiga ariza bering."},
+ {id:"v11",title:"Ishlab chiqarish operatori",kw:["operator"],company:"Navoiy Tsement (namuna)",region:"Navoiy",city:"Navoiy",min:5000000,max:6500000,type:"shift",exp:0,edu:"orta-maxsus",skills:["Uskunalar bilan ishlash","Xavfsizlik texnikasi"],langs:[],src:"olx.uz",also:[],days:3,gov:false,ai:-4,tip:"Mehnat muhofazasi sertifikati bo'lsa, ilova qiling."},
+ {id:"v12",title:"Davlat standart nazoratchisi",kw:["standart","nazorat","sifat"],company:"Standartlashtirish markazi (namuna)",region:"Qashqadaryo",city:"Qarshi",min:6800000,max:6800000,type:"full",exp:2,edu:"bakalavr",skills:["GOST / ISO standartlari","Sifat nazorati","Hisobot yuritish"],langs:[{n:"Rus",l:"B1"}],src:"vacancy.gov.uz",also:[],days:4,gov:true,ai:2,tip:"Standartlar bo'yicha bilimingizni aniq misol bilan ko'rsating."}
+];
+
+/* ============ state ============ */
+const S={view:"home",profile:null,consent:false,saved:{},fb:{},filters:{regions:new Set(),salary:0,types:new Set(),srcs:new Set(),gov:false,low:false},sort:"fit",fontStep:0};
+try{const s=JSON.parse(localStorage.getItem("ishtop-prefs")||"{}");if(s.lang&&I18N[s.lang])lang=s.lang;if(s.theme)document.documentElement.dataset.theme=s.theme;if(s.fontStep)S.fontStep=s.fontStep}catch(e){}
+function savePrefs(){try{localStorage.setItem("ishtop-prefs",JSON.stringify({lang,theme:document.documentElement.dataset.theme||"",fontStep:S.fontStep}))}catch(e){}}
+
+/* ============ scoring ============ */
+const norm=s=>s.toLowerCase().replace(/[ʻ'`’]/g,"'").trim();
+function score(v,p){
+  const pos=norm(p.positions);
+  const tHit=v.kw.filter(k=>pos.includes(k)).length;
+  const sTitle=norm(v.title)===pos?25:tHit>=2?22:tHit===1?15:5;
+  const have=new Set(p.skills.map(norm));
+  const matched=v.skills.filter(s=>have.has(norm(s))), missing=v.skills.filter(s=>!have.has(norm(s)));
+  const sSkills=Math.round(30*matched.length/v.skills.length);
+  const sExp=p.exp>=v.exp?15:p.exp>=v.exp-1?8:3;
+  const sEdu=(EDU_RANK[p.eduLevel]||0)>=(EDU_RANK[v.edu]||0)?10:4;
+  const sameReg=v.region===p.region;
+  const sLoc=v.type==="remote"?10:sameReg?10:p.reloc?5:0;
+  const salOk=!v.max||v.max>=0.8*p.salary;
+  const sSal=!v.max?4:salOk?5:1;
+  const pl={};p.langs.forEach(l=>pl[norm(l.n)]=LANG_LV[l.l]||0);
+  const langGaps=v.langs.filter(l=>(pl[norm(l.n)]||0)<LANG_LV[l.l]);
+  const sLang=v.langs.length===0?5:Math.round(5*(v.langs.length-langGaps.length)/v.langs.length);
+  const parts={bTitle:[sTitle,25],bSkills:[sSkills,30],bExp:[sExp,15],bEdu:[sEdu,10],bLoc:[sLoc,10],bSal:[sSal,5],bLang:[sLang,5]};
+  let fb=S.fb[v.id]==="yes"?3:S.fb[v.id]==="no"?-8:0;
+  const base=sTitle+sSkills+sExp+sEdu+sLoc+sSal+sLang;
+  const total=Math.max(0,Math.min(100,base+v.ai+fb));
+  const why=[],gaps=[];
+  if(tHit) why.push(t("whyTitle"));
+  matched.slice(0,2).forEach(s=>why.push(t("whySkill")+" "+s));
+  if(v.type==="remote") why.push(t("whyRemote")); else if(sameReg) why.push(t("whyLoc")+" ("+v.city+")");
+  if(p.exp>=v.exp&&v.exp>0) why.push(t("whyExp"));
+  missing.slice(0,2).forEach(s=>gaps.push(t("gapSkill")+" "+s));
+  langGaps.forEach(l=>gaps.push(t("gapLang")+" "+l.n+" "+l.l));
+  if(p.exp<v.exp) gaps.push(t("gapExp")+" "+v.exp+"+ "+t("yrs"));
+  if(!sameReg&&v.type!=="remote") gaps.push(t("gapLoc"));
+  if(!salOk) gaps.push(t("gapSal"));
+  return {total,parts,why:why.slice(0,3),gaps:gaps.slice(0,3),ai:v.ai+fb};
+}
+const level=n=>n>=85?["hi",t("lvHi")]:n>=70?["mid",t("lvMid")]:n>=55?["lo",t("lvLo")]:["no",t("lvNo")];
+const fmt=n=>n.toLocaleString("ru-RU").replace(/,/g," ");
+const money=v=>!v.max?t("noSalary"):(v.min===v.max?fmt(v.min):fmt(v.min)+" – "+fmt(v.max))+" "+t("perMonth");
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* ============ render ============ */
+const app=document.getElementById("app");
+function applyI18n(){
+  document.documentElement.lang=lang==="uzc"?"uz-Cyrl":lang==="uz"?"uz-Latn":lang;
+  document.querySelectorAll("[data-i18n]").forEach(el=>el.textContent=t(el.dataset.i18n));
+  document.querySelectorAll("[data-i18n-aria]").forEach(el=>{el.setAttribute("aria-label",t(el.dataset.i18nAria));el.title=t(el.dataset.i18nAria)});
+  document.getElementById("langSel").value=lang;
+}
+function go(v){S.view=v;render();window.scrollTo({top:0,behavior:"instant"});try{history.replaceState(null,"","#"+v)}catch(e){}}
+function stepper(n){
+  const st=(i,k)=>`<div class="step ${i<n?"done":i===n?"on":""}"><span class="n">${i<n?"✓":i}</span>${t(k)}</div>`;
+  return `<div class="wrap stepper" aria-label="progress">${st(1,"step1")}<span class="step-line"></span>${st(2,"step2")}<span class="step-line"></span>${st(3,"step3")}</div>`;
+}
+function render(){
+  document.querySelectorAll("[data-go]").forEach(b=>{if(b.closest("nav"))b.toggleAttribute("aria-current",false);});
+  document.querySelectorAll("nav [data-go='"+(S.view==="profile"||S.view==="loading"?"home":S.view)+"']").forEach(b=>b.setAttribute("aria-current","page"));
+  ({home:renderHome,loading:renderLoading,profile:renderProfile,results:renderResults,saved:renderSaved,counselor:renderCounselor}[S.view]||renderHome)();
+  applyI18n();
+}
+const icon={
+ up:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M12 18v-6M9 15l3-3 3 3"/></svg>',
+ user:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>',
+ list:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg>',
+ heart:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-4.5-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.5-9 9-9 9z"/></svg>',
+ heartF:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7-4.5-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.5-9 9-9 9z"/></svg>',
+ ok:'<span class="ok-i" aria-hidden="true">✓</span>',warn:'<span class="gap-i" aria-hidden="true">!</span>'
+};
+
+function renderHome(){
+  const total=Object.values(REG_COUNT).reduce((a,b)=>a+b,0);
+  app.innerHTML=`
+  <section class="hero"><div class="wrap">
+    <div>
+      <div class="eyebrow" data-i18n="eyebrow"></div>
+      <h1><span data-i18n="heroA"></span><br><span data-i18n="heroB"></span></h1>
+      <p class="lead" data-i18n="lead"></p>
+      <div class="hero-ctas">
+        <button class="btn btn-primary" id="sampleBtn" data-i18n="sample"></button>
+        <button class="btn btn-ghost" id="formBtn" data-i18n="noCv"></button>
+      </div>
+    </div>
+    <div class="drop">
+      <div class="dz" id="dz" role="button" tabindex="0" aria-describedby="dzSub">
+        ${icon.up}
+        <strong data-i18n="dzTitle"></strong>
+        <small id="dzSub" data-i18n="dzSub"></small>
+        <input type="file" id="file" accept=".pdf,.doc,.docx,.txt,image/*" hidden>
+      </div>
+      <label class="consent"><input type="checkbox" id="consent" ${S.consent?"checked":""}><span><span data-i18n="consent"></span> <a href="#home" data-i18n="privacy"></a></span></label>
+      <div class="err" id="err" role="alert" hidden></div>
+    </div>
+  </div></section>
+  <div class="wrap">
+    <div class="stats">
+      <div class="stat"><div class="v">${fmt(total)}</div><div class="l" data-i18n="stActive"></div></div>
+      <div class="stat"><div class="v">1 / 3</div><div class="l" data-i18n="stSources"></div></div>
+      <div class="stat"><div class="v">87</div><div class="l" data-i18n="stToday"></div></div>
+    </div>
+    <section class="block">
+      <h2 data-i18n="howT"></h2><p class="sub" data-i18n="howS"></p>
+      <div class="how">
+        <div class="how-card"><div class="ic">${icon.up}</div><h3 data-i18n="h1t"></h3><p data-i18n="h1p"></p></div>
+        <div class="how-card"><div class="ic">${icon.user}</div><h3 data-i18n="h2t"></h3><p data-i18n="h2p"></p></div>
+        <div class="how-card"><div class="ic">${icon.list}</div><h3 data-i18n="h3t"></h3><p data-i18n="h3p"></p></div>
+      </div>
+    </section>
+    <section class="block">
+      <h2 data-i18n="regT"></h2><p class="sub" data-i18n="regS"></p>
+      <div class="regions">${REGIONS.map(r=>`<div class="reg ${ACADEMY.includes(r)?"academy":""}">${r}<b>${REG_COUNT[r]}</b></div>`).join("")}</div>
+    </section>
+    <section class="block">
+      <h2 data-i18n="srcT"></h2>
+      <div class="sources">
+        <div class="src">hh.uz <small class="st-ok" data-i18n="srcOk"></small></div>
+        <div class="src">vacancy.gov.uz <small class="st-wait" data-i18n="srcWait"></small></div>
+        <div class="src">olx.uz <small class="st-off" data-i18n="srcOff"></small></div>
+      </div>
+    </section>
+    <section class="block">
+      <h2 data-i18n="faqT"></h2>
+      ${[1,2,3].map(i=>`<details class="faq"><summary data-i18n="q${i}"></summary><p data-i18n="a${i}"></p></details>`).join("")}
+    </section>
+  </div>`;
+  const dz=document.getElementById("dz"),file=document.getElementById("file"),err=document.getElementById("err"),cb=document.getElementById("consent");
+  cb.onchange=()=>{S.consent=cb.checked;err.hidden=true};
+  const need=()=>{if(!S.consent){err.textContent=t("needConsent");err.hidden=false;cb.focus();return false}return true};
+  const handle=f=>{
+    if(!need())return;
+    if(f.size>10*1024*1024){err.textContent=t("tooBig");err.hidden=false;return}
+    if(!/\.(pdf|docx?|txt|png|jpe?g|webp)$/i.test(f.name)){err.textContent=t("badType");err.hidden=false;return}
+    startAnalysis();
+  };
+  dz.onclick=()=>{if(need())file.click()};
+  dz.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();dz.click()}};
+  file.onchange=()=>file.files[0]&&handle(file.files[0]);
+  dz.ondragover=e=>{e.preventDefault();dz.classList.add("over")};
+  dz.ondragleave=()=>dz.classList.remove("over");
+  dz.ondrop=e=>{e.preventDefault();dz.classList.remove("over");e.dataTransfer.files[0]&&handle(e.dataTransfer.files[0])};
+  document.getElementById("sampleBtn").onclick=()=>{if(need())startAnalysis()};
+  document.getElementById("formBtn").onclick=()=>{if(!need())return;S.profile=structuredClone(SAMPLE_PROFILE);S.profile.name="";S.profile.skills=[];S.profile.jobs=[];go("profile")};
+}
+function startAnalysis(){S.view="loading";render();
+  const stages=["ld1","ld2","ld3","ld4"];let i=0;
+  const bar=document.getElementById("barI"),st=document.getElementById("stage");
+  const tick=()=>{if(S.view!=="loading")return;
+    if(i<stages.length){st.textContent=t(stages[i]);bar.style.width=((i+1)/stages.length*100)+"%";i++;setTimeout(tick,650)}
+    else{S.profile=structuredClone(SAMPLE_PROFILE);go("profile")}};
+  tick();
+}
+function renderLoading(){
+  app.innerHTML=`${stepper(1)}<div class="wrap"><div class="loading" aria-live="polite">
+    <h1 style="font-size:1.4rem" data-i18n="ld1"></h1>
+    <div class="bar"><i id="barI"></i></div><p class="stage" id="stage"></p>
+    <div class="skel" aria-hidden="true"><div></div><div></div><div></div></div></div></div>`;
+}
+function chipList(arr,key){return `<div class="chips">${arr.map((s,i)=>`<span class="chip">${esc(s)}<button aria-label="× ${esc(s)}" data-del="${key}" data-i="${i}">×</button></span>`).join("")}</div>
+  <div class="chip-add"><label class="sr" for="add-${key}">${t("addPh")}</label><input class="inp" id="add-${key}" data-i18n-ph="addPh" placeholder="${t("addPh")}"><button class="btn btn-line btn-sm" data-add="${key}" data-i18n="add"></button></div>`}
+function renderProfile(){
+  const p=S.profile; if(!p){go("home");return}
+  const L=I18N[lang].levels||I18N.uz.levels;
+  app.innerHTML=`${stepper(2)}<div class="wrap">
+  <div class="page-h"><div><h1 data-i18n="pfT"></h1><p data-i18n="pfS"></p></div></div>
+  <div class="ai-note">✨ <span data-i18n="aiNote"></span></div>
+  <div class="grid2">
+    <div class="card"><h3>${icon.user.replace('<svg','<svg width="18" height="18"')} <span data-i18n="cMain"></span></h3>
+      <div class="field"><label for="pName" data-i18n="fName"></label><input class="inp" id="pName" value="${esc(p.name)}"></div>
+      <div class="field"><label for="pPos" data-i18n="fPos"></label><input class="inp" id="pPos" value="${esc(p.positions)}"></div>
+      <div class="row">
+        <div class="field"><label for="pReg" data-i18n="fRegion"></label><select class="inp" id="pReg">${REGIONS.map(r=>`<option ${r===p.region?"selected":""}>${r}</option>`).join("")}</select></div>
+        <div class="field"><label for="pLvl" data-i18n="fLevel"></label><select class="inp" id="pLvl">${Object.keys(L).map(k=>`<option value="${k}" ${k===p.level?"selected":""}>${L[k]}</option>`).join("")}</select></div>
+        <div class="field"><label for="pExp" data-i18n="fExp"></label><input class="inp" id="pExp" type="number" min="0" max="50" value="${p.exp}"></div>
+      </div>
+    </div>
+    <div class="card"><h3 data-i18n="cSkills"></h3>${chipList(p.skills,"skills")}
+      <h3 style="margin-top:16px" data-i18n="cSoft"></h3>${chipList(p.soft,"soft")}</div>
+    <div class="card"><h3 data-i18n="cExp"></h3><div class="timeline">${p.jobs.length?p.jobs.map(j=>`<div class="tl"><b>${esc(j.title)}</b><small>${esc(j.company)} · ${esc(j.period)}</small></div>`).join(""):"<small>—</small>"}</div>
+      <h3 style="margin-top:16px" data-i18n="cEdu"></h3><div class="timeline">${p.edu.map(e=>`<div class="tl"><b>${esc(e.deg)} · ${esc(e.field)}</b><small>${esc(e.inst)} · ${esc(e.year)}</small></div>`).join("")}</div>
+      <h3 style="margin-top:16px" data-i18n="cLang"></h3><div class="chips">${p.langs.map(l=>`<span class="chip" style="padding-right:12px">${esc(l.n)} · <b>${esc(l.l)}</b></span>`).join("")}</div>
+    </div>
+    <div class="card"><h3 data-i18n="cPref"></h3>
+      <div class="field"><label for="pSal" data-i18n="fSalary"></label><input class="inp" id="pSal" inputmode="numeric" value="${fmt(p.salary)}"></div>
+      <div class="prefs">
+        <label class="tog"><input type="checkbox" id="pFull" ${p.ft.full?"checked":""}><span data-i18n="ftFull"></span></label>
+        <label class="tog"><input type="checkbox" id="pPart" ${p.ft.part?"checked":""}><span data-i18n="ftPart"></span></label>
+        <label class="tog"><input type="checkbox" id="pIntern" ${p.ft.intern?"checked":""}><span data-i18n="ftIntern"></span></label>
+        <label class="tog"><input type="checkbox" id="pRemote" ${p.remote?"checked":""}><span data-i18n="remote"></span></label>
+        <label class="tog"><input type="checkbox" id="pReloc" ${p.reloc?"checked":""}><span data-i18n="reloc"></span></label>
+      </div>
+    </div>
+  </div>
+  <div class="sticky-cta"><button class="btn btn-line" id="backBtn" data-i18n="backBtn"></button><button class="btn btn-primary" id="findBtn" data-i18n="findBtn"></button></div>
+  </div>`;
+  const sync=()=>{p.name=pName.value;p.positions=pPos.value;p.region=pReg.value;p.level=pLvl.value;p.exp=+pExp.value||0;
+    p.salary=+String(pSal.value).replace(/\D/g,"")||0;p.ft={full:pFull.checked,part:pPart.checked,intern:pIntern.checked};p.remote=pRemote.checked;p.reloc=pReloc.checked};
+  app.querySelectorAll("input,select").forEach(el=>el.addEventListener("change",sync));
+  app.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{sync();p[b.dataset.del].splice(+b.dataset.i,1);renderProfile();applyI18n()});
+  app.querySelectorAll("[data-add]").forEach(b=>{const k=b.dataset.add,inp=document.getElementById("add-"+k);
+    const add=()=>{const v=inp.value.trim();if(v&&!p[k].includes(v)){sync();p[k].push(v);renderProfile();applyI18n();document.getElementById("add-"+k).focus()}};
+    b.onclick=add;inp.onkeydown=e=>{if(e.key==="Enter")add()}});
+  backBtn.onclick=()=>go("home");
+  findBtn.onclick=()=>{sync();S.filters.regions=new Set([p.region]);if(p.reloc)S.filters.regions.clear();go("results")};
+}
+function filtered(){
+  const p=S.profile,f=S.filters;
+  let rows=VAC.map(v=>({v,s:score(v,p)}));
+  rows=rows.filter(({v,s})=>(f.low||s.total>=55)
+    &&(!f.regions.size||f.regions.has(v.region)||(v.type==="remote"))
+    &&(!f.salary||!v.max||v.max>=f.salary*0.8)
+    &&(!f.types.size||f.types.has(v.type))
+    &&(!f.srcs.size||f.srcs.has(v.src))
+    &&(!f.gov||v.gov));
+  const by={fit:(a,b)=>b.s.total-a.s.total,date:(a,b)=>a.v.days-b.v.days,salary:(a,b)=>(b.v.max||0)-(a.v.max||0)}[S.sort];
+  return rows.sort(by);
+}
+function card({v,s}){
+  const [cls,lbl]=level(s.total),saved=!!S.saved[v.id];
+  return `<article class="vc">
+    <div class="vc-h"><span class="fit ${cls}">${s.total}% · ${lbl}</span>
+      <button class="save" data-save="${v.id}" aria-pressed="${saved}">${saved?icon.heartF:icon.heart}<span>${t(saved?"savedL":"saveL")}</span></button></div>
+    <h3>${esc(v.title)}${v.gov?`<span class="tag-gov">${t("gov")}</span>`:""}</h3>
+    <div class="co">${esc(v.company)} · ${esc(v.city)}</div>
+    <div class="money">${money(v)} · <span style="font-weight:500">${(I18N[lang].types||I18N.uz.types)[v.type]}</span></div>
+    <ul class="reasons">${s.why.slice(0,2).map(w=>`<li>${icon.ok}${esc(w)}</li>`).join("")}${s.gaps.slice(0,1).map(g=>`<li>${icon.warn}${esc(g)}</li>`).join("")}</ul>
+    <div class="vc-f"><span>${v.src} · ${v.days?v.days+" "+t("daysAgo"):t("today")}${v.also.length?` <span class="also">· ${t("also")} ${v.also.join(", ")}</span>`:""}</span>
+      <button class="btn btn-line btn-sm" data-open="${v.id}">${t("more")} →</button></div>
+  </article>`;
+}
+function renderResults(){
+  if(!S.profile){app.innerHTML=`${stepper(1)}<div class="wrap"><div class="empty"><p>${t("noProfile")}</p><button class="btn btn-primary" id="toHome">${t("sample")}</button></div></div>`;toHome.onclick=()=>{S.consent=true;startAnalysis()};return}
+  const f=S.filters,rows=filtered();
+  const cnt=(fn)=>VAC.filter(fn).length;
+  const T=I18N[lang].types||I18N.uz.types;
+  const regs=[...new Set(VAC.map(v=>v.region))];
+  app.innerHTML=`${stepper(3)}<div class="wrap">
+  <div class="page-h"><div><h1 data-i18n="resT"></h1><p><b>${rows.length}</b> ${t("found")} · ${esc(S.profile.positions)}, ${esc(S.profile.region)}</p></div>
+    <button class="btn btn-line btn-sm" id="editP">✎ ${t("pfT")}</button></div>
+  <div class="res">
+    <aside class="filters" id="filters" aria-label="${t("filters")}">
+      <div class="fgroup"><div class="t" data-i18n="fRegionT"></div>${regs.map(r=>`<label class="chk"><input type="checkbox" data-fr="${r}" ${f.regions.has(r)?"checked":""}>${r}<span class="c">${cnt(v=>v.region===r)}</span></label>`).join("")}</div>
+      <div class="fgroup"><div class="t" data-i18n="fSalaryT"></div><label class="sr" for="fSal">${t("fSalaryT")}</label>
+        <select class="inp" id="fSal"><option value="0">${t("fAny")}</option>${[5e6,7e6,1e7,15e6].map(n=>`<option value="${n}" ${f.salary==n?"selected":""}>≥ ${fmt(n)}</option>`).join("")}</select></div>
+      <div class="fgroup"><div class="t" data-i18n="fTypeT"></div>${Object.keys(T).map(k=>`<label class="chk"><input type="checkbox" data-ft="${k}" ${f.types.has(k)?"checked":""}>${T[k]}<span class="c">${cnt(v=>v.type===k)}</span></label>`).join("")}</div>
+      <div class="fgroup"><div class="t" data-i18n="fSrcT"></div>${["hh.uz","vacancy.gov.uz","olx.uz"].map(k=>`<label class="chk"><input type="checkbox" data-fs="${k}" ${f.srcs.has(k)?"checked":""}>${k}<span class="c">${cnt(v=>v.src===k)}</span></label>`).join("")}</div>
+      <div class="fgroup"><label class="chk"><input type="checkbox" id="fGov" ${f.gov?"checked":""}>${t("fGovOnly")}</label>
+        <label class="chk"><input type="checkbox" id="fLow" ${f.low?"checked":""}>${t("fShowLow")}</label>
+        <button class="link-btn" style="color:var(--blue)" id="fReset">${t("reset")}</button></div>
+    </aside>
+    <div style="min-width:0">
+      <div class="res-top">
+        <button class="btn btn-line btn-sm mobile-filter" id="fToggle" aria-controls="filters" aria-expanded="false">⚙ ${t("filters")}</button>
+        <label style="display:flex;gap:8px;align-items:center;margin-left:auto"><span class="count">${t("sortBy")}:</span>
+          <select class="inp" id="sortSel" style="width:auto;min-height:38px">${["fit","date","salary"].map(k=>`<option value="${k}" ${S.sort===k?"selected":""}>${t("s"+k[0].toUpperCase()+k.slice(1))}</option>`).join("")}</select></label>
+      </div>
+      <div class="list">${rows.length?rows.map(card).join(""):`<div class="empty">${t("emptyRes")}</div>`}</div>
+    </div>
+  </div></div>`;
+  const rr=()=>{renderResults();applyI18n()};
+  app.querySelectorAll("[data-fr]").forEach(c=>c.onchange=()=>{c.checked?f.regions.add(c.dataset.fr):f.regions.delete(c.dataset.fr);rr()});
+  app.querySelectorAll("[data-ft]").forEach(c=>c.onchange=()=>{c.checked?f.types.add(c.dataset.ft):f.types.delete(c.dataset.ft);rr()});
+  app.querySelectorAll("[data-fs]").forEach(c=>c.onchange=()=>{c.checked?f.srcs.add(c.dataset.fs):f.srcs.delete(c.dataset.fs);rr()});
+  fSal.onchange=()=>{f.salary=+fSal.value;rr()};
+  fGov.onchange=()=>{f.gov=fGov.checked;rr()};
+  fLow.onchange=()=>{f.low=fLow.checked;rr()};
+  fReset.onclick=()=>{S.filters={regions:new Set(),salary:0,types:new Set(),srcs:new Set(),gov:false,low:false};rr()};
+  sortSel.onchange=()=>{S.sort=sortSel.value;rr()};
+  editP.onclick=()=>go("profile");
+  fToggle.onclick=()=>{const o=filters.classList.toggle("open");fToggle.setAttribute("aria-expanded",o)};
+  bindCards();
+}
+function bindCards(){
+  app.querySelectorAll("[data-save]").forEach(b=>b.onclick=()=>toggleSave(b.dataset.save));
+  app.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>openVac(b.dataset.open));
+}
+function toggleSave(id){if(S.saved[id]){delete S.saved[id];toast(t("toastRemoved"))}else{S.saved[id]="k1";toast(t("toastSaved"))}render()}
+function toast(m){const el=document.getElementById("toast");el.textContent=m;el.hidden=false;clearTimeout(toast._t);toast._t=setTimeout(()=>el.hidden=true,1800)}
+function openVac(id){
+  const v=VAC.find(x=>x.id===id),s=score(v,S.profile),[cls,lbl]=level(s.total);
+  const C=2*Math.PI*42,col=`var(--fit-${cls==="hi"?"hi":cls==="mid"?"mid":"lo"})`;
+  const dlg=document.getElementById("vdlg");
+  dlg.innerHTML=`<div class="m-head">
+    <div class="ring" role="img" aria-label="${s.total}%"><svg viewBox="0 0 96 96"><circle cx="48" cy="48" r="42" fill="none" stroke="var(--surface-2)" stroke-width="9"/><circle cx="48" cy="48" r="42" fill="none" stroke="${col}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-s.total/100)}"/></svg><span>${s.total}%</span></div>
+    <div style="min-width:0"><span class="fit ${cls}">${lbl}</span><h2 id="vdTitle" style="font-size:1.3rem;margin-top:8px">${esc(v.title)}${v.gov?`<span class="tag-gov">${t("gov")}</span>`:""}</h2>
+      <div class="co" style="color:var(--fg-2)">${esc(v.company)} · ${esc(v.city)}</div><div class="money" style="font-weight:600">${money(v)} · ${(I18N[lang].types||I18N.uz.types)[v.type]}</div></div></div>
+  <div class="m-body">
+    <div class="grid2" style="gap:12px">
+      <div><h4>✅ ${t("whyT")}</h4><ul class="reasons">${s.why.map(w=>`<li>${icon.ok}${esc(w)}</li>`).join("")||"<li>—</li>"}</ul></div>
+      <div><h4>⚠️ ${t("gapT")}</h4><ul class="reasons">${s.gaps.map(g=>`<li>${icon.warn}${esc(g)}</li>`).join("")||"<li>—</li>"}</ul></div>
+    </div>
+    <div class="tip"><h4>💡 ${t("tipT")}</h4>${esc(v.tip)}</div>
+    <div><h4>${t("bdT")}</h4><div class="breakdown">${Object.entries(s.parts).map(([k,[got,max]])=>`<div class="bd"><span>${t(k)} <small style="color:var(--muted)">${max}%</small></span><span class="track"><i style="width:${got/max*100}%"></i></span><span class="num">${got}/${max}</span></div>`).join("")}
+      <div class="bd"><span>${t("aiAdj")}</span><span></span><span class="num">${s.ai>0?"+":""}${s.ai}</span></div></div></div>
+    <div><h4>${t("cSkills")}</h4><div class="chips">${v.skills.map(x=>`<span class="chip" style="padding-right:12px">${esc(x)}</span>`).join("")}</div></div>
+    <p style="margin:0;color:var(--muted);font-size:.88rem">${v.src} · ${v.days?v.days+" "+t("daysAgo"):t("today")}${v.also.length?` · ${t("also")} ${v.also.join(", ")}`:""}</p>
+  </div>
+  <div class="m-foot">
+    <div class="fb"><span>${t("fbQ")}</span><button data-fb="yes" aria-pressed="${S.fb[v.id]==="yes"}">${t("fbYes")}</button><button data-fb="no" aria-pressed="${S.fb[v.id]==="no"}">${t("fbNo")}</button></div>
+    <button class="btn btn-line btn-sm" id="dClose">${t("close")}</button>
+    <button class="btn btn-line btn-sm" id="dSave">${S.saved[v.id]?"♥ "+t("savedL"):"♡ "+t("saveL")}</button>
+    <a class="btn btn-primary btn-sm" href="https://${v.src}" target="_blank" rel="noopener">${t("open")} ↗</a>
+  </div>`;
+  dlg.showModal();
+  dClose.onclick=()=>dlg.close();
+  dSave.onclick=()=>{toggleSave(v.id);openVac(id)};
+  dlg.querySelectorAll("[data-fb]").forEach(b=>b.onclick=()=>{S.fb[v.id]=b.dataset.fb;toast(t("fbThanks"));render();if(!dlg.open)dlg.showModal();openVac(id)});
+}
+document.getElementById("vdlg").addEventListener("click",e=>{if(e.target.id==="vdlg")e.target.close()});
+function renderSaved(){
+  const ids=Object.keys(S.saved);
+  const cols=["k1","k2","k3","k4","k5"];
+  app.innerHTML=`<div class="wrap" style="padding-top:24px"><div class="page-h"><div><h1 data-i18n="svT"></h1><p data-i18n="svS"></p></div></div>
+  ${!ids.length?`<div class="empty" data-i18n="svEmpty"></div>`:`<div class="kanban">${cols.map(c=>{const items=ids.filter(i=>S.saved[i]===c);return `<div class="col"><h4>${t(c)}<span>${items.length}</span></h4>${items.map(i=>{const v=VAC.find(x=>x.id===i);return `<div class="kc"><b>${esc(v.title)}</b><small>${esc(v.company)}</small>
+    <label class="sr" for="st-${i}">status</label><select id="st-${i}" data-st="${i}">${cols.map(k=>`<option value="${k}" ${k===c?"selected":""}>${t(k)}</option>`).join("")}</select></div>`}).join("")}</div>`}).join("")}</div>`}</div>`;
+  app.querySelectorAll("[data-st]").forEach(s=>s.onchange=()=>{S.saved[s.dataset.st]=s.value;renderSaved();applyI18n()});
+}
+function renderCounselor(){
+  const grads=[["Namuna Nomzod 1","Kimyoviy texnologiya",92,7],["Namuna Nomzod 2","Mehnat muhofazasi",81,5],["Namuna Nomzod 3","Sun'iy intellekt (Python)",76,9],["Namuna Nomzod 4","Yurisprudensiya yordamchisi",64,3]];
+  app.innerHTML=`<div class="wrap" style="padding-top:24px"><div class="page-h"><div><h1 data-i18n="csT"></h1><p data-i18n="csS"></p></div>
+    <button class="btn btn-line btn-sm" id="exp" data-i18n="csExport"></button></div>
+    <div class="card" style="padding:0;overflow-x:auto"><table style="width:100%;border-collapse:collapse;min-width:560px">
+    <thead><tr style="text-align:left;color:var(--muted);font-size:.85rem">${["csCol1","csCol2","csCol3","csCol4"].map(k=>`<th style="padding:12px 16px;border-bottom:1px solid var(--line)">${t(k)}</th>`).join("")}</tr></thead>
+    <tbody>${grads.map(g=>{const[c,l]=level(g[2]);return `<tr><td style="padding:12px 16px;border-bottom:1px solid var(--line)"><b>${g[0]}</b></td><td style="padding:12px 16px;border-bottom:1px solid var(--line)">${g[1]}</td><td style="padding:12px 16px;border-bottom:1px solid var(--line)"><span class="fit ${c}">${g[2]}% · ${l}</span></td><td style="padding:12px 16px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums">${g[3]}</td></tr>`}).join("")}</tbody></table></div></div>`;
+  exp.onclick=()=>toast(t("csNote"));
+}
+
+/* ============ global controls ============ */
+document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.go)));
+document.getElementById("langSel").onchange=e=>{lang=e.target.value;savePrefs();render()};
+document.getElementById("themeBtn").onclick=()=>{
+  const r=document.documentElement,cur=r.dataset.theme||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");
+  r.dataset.theme=cur==="dark"?"light":"dark";savePrefs()};
+const applyFont=()=>document.documentElement.style.setProperty("--fs",(16+S.fontStep*2)+"px");
+document.getElementById("fontBtn").onclick=()=>{S.fontStep=(S.fontStep+1)%3;applyFont();savePrefs()};
+document.getElementById("speakBtn").onclick=()=>{
+  try{const ss=window.speechSynthesis;if(ss.speaking){ss.cancel();return}
+    const u=new SpeechSynthesisUtterance(app.innerText.slice(0,1500));u.lang=lang==="ru"?"ru-RU":lang==="en"?"en-US":"uz-UZ";ss.speak(u)}catch(e){toast(t("spoken"))}};
+applyFont();
+const h=(location.hash||"").slice(1);
+S.view=["home","results","saved","counselor"].includes(h)?h:"home";
+render();
+</script>
