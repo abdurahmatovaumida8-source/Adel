@@ -1,13 +1,23 @@
 {
-  "last_run_date": "2026-11-25",
-  "monitoring_period": {"from": "2026-08-27", "to": "2026-11-25"},
+  "last_run_date": "2026-11-30",
+  "monitoring_period": {
+    "from": "2026-08-27",
+    "to": "2026-11-30"
+  },
   "cycle": 1,
   "source_reachable": true,
   "queries_executed": 27,
-  "documents_reviewed": 29,
-  "new_documents": 19,
+  "documents_reviewed": 34,
+  "new_documents": 24,
   "baseline_documents": 10,
   "high_importance_changes": 6,
   "report": "monitoring/reports/2026-11-25.md",
-  "recheck_next_cycle": ["N03 ПҚ-380 (1-илова д)", "N04 ВМҚ-525 (кучга кириш, 4-банд ижроси)", "B07 ПФ-58 (2026-09-01, 2026-10-01 таҳрирлари)", "B10 ЎРҚ-901 кучга кириш", "N09 рўйхат 3781-2 мазмуни"]
+  "recheck_next_cycle": [
+    "N03 ПҚ-380 (1-илова д) — юридик хизмат хулосаси",
+    "N04 ВМҚ-525 4-банд ижроси (ички маълумот)",
+    "Базавий бўшлиқлар: лицензиялаш низоми, нострификация, ДТСлар"
+  ],
+  "correction_of_cycle_1": "2026-11-30: календар бўйича тўлиқ қайта кўриш, 7 та хато тузатилди",
+  "calendar_days_checked": 96,
+  "documents_published_in_period": 284
 }
