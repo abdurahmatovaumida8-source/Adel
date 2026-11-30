@@ -7,15 +7,15 @@
   "cycle": 1,
   "source_reachable": true,
   "queries_executed": 27,
-  "documents_reviewed": 34,
+  "documents_reviewed": 45,
   "new_documents": 24,
-  "baseline_documents": 10,
+  "baseline_documents": 21,
   "high_importance_changes": 6,
   "report": "monitoring/reports/2026-11-25.md",
   "recheck_next_cycle": [
-    "N03 ПҚ-380 (1-илова д) — юридик хизмат хулосаси",
+    "N03 ПҚ-380 — юридик хизмат хулосаси ва ПФ-213 4-банди бўйича лойиҳалар",
     "N04 ВМҚ-525 4-банд ижроси (ички маълумот)",
-    "Базавий бўшлиқлар: лицензиялаш низоми, нострификация, ДТСлар"
+    "B21 ВМҚ-620 — ҳозирги ваколатли орган"
   ],
   "correction_of_cycle_1": "2026-11-30: календар бўйича тўлиқ қайта кўриш, 7 та хато тузатилди",
   "calendar_days_checked": 96,
