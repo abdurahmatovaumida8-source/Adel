@@ -1,0 +1,261 @@
+<title>Нострификация агенти</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,800&family=Archivo:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a legal desk tool shown to colleagues as an agent demo
+   IDEA a ruling slip from a registry clerk: case in, stamped verdict out, every line citing a norm
+   PICTURE the verdict slip itself, large, with the stamp-coloured decision and the norm trail beneath
+   COLOUR white, black, signal red #e4002b for "нострификация", a deep green for "синовсиз/тан олинади", one grey; night #0e0e0e
+   TYPE Archivo wide 800 display + Archivo text
+   LAYOUT laptop: case panel left 38%, agent dialogue right; phone: examples, case, then dialogue */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f2f2f2);--mute:light-dark(#666,#9a9a9a);--rule:light-dark(#dcdcdc,#2c2c2c);--soft:light-dark(#f4f4f4,#191919);--red:light-dark(#e4002b,#ff4562);--grn:light-dark(#0b7a4b,#3fd18f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(22px,3vw,44px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,.verdict{font-family:Archivo,system-ui,sans-serif;font-stretch:112%;font-weight:800;letter-spacing:-.02em;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,4.4vw,50px)}
+h2{font-size:20px;margin:0 0 12px}
+.head{border-top:8px solid var(--ink);padding-top:18px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:end}
+.lede{color:var(--mute);margin:10px 0 0;max-width:68ch}
+.badge{font-size:13px;border:1px solid var(--ink);padding:4px 10px;white-space:nowrap}
+.main{display:grid;grid-template-columns:minmax(0,38fr) minmax(0,62fr);gap:36px;margin-top:26px}
+.panel{border-top:2px solid var(--ink);padding-top:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:22px}
+.chip{font:500 14px Archivo,system-ui,sans-serif;text-align:left;padding:9px 12px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);border-radius:2px;cursor:pointer;min-height:44px}
+.chip:hover,.chip:focus-visible{border-color:var(--ink)}
+label.f{display:block;font-weight:600;font-size:15px;margin:14px 0 6px}
+select,input[type=number]{font:16px Archivo,system-ui,sans-serif;width:100%;padding:10px 11px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);border-radius:2px}
+.checks{display:grid;gap:6px;margin-top:6px}
+.checks label{display:flex;gap:10px;align-items:flex-start;font-size:15px;line-height:1.35;cursor:pointer;padding:4px 0}
+.checks input{width:18px;height:18px;margin-top:2px;accent-color:var(--ink);flex:none}
+.hint{font-size:13px;color:var(--mute);margin:4px 0 0}
+.go{margin-top:18px;width:100%;font:600 16px Archivo,system-ui,sans-serif;padding:13px;border:0;background:var(--ink);color:var(--bg);border-radius:2px;cursor:pointer;min-height:48px}
+.go:hover{background:var(--red)}
+.chat{display:flex;flex-direction:column;gap:14px}
+.msg-u{align-self:flex-end;max-width:85%;background:var(--soft);padding:10px 14px;border-radius:2px;font-size:15px}
+.msg-u small{display:block;color:var(--mute);font-size:12px}
+.who{font-size:13px;color:var(--mute);margin-bottom:6px}
+.steps{list-style:none;margin:0 0 14px;padding:0;font-size:14px}
+.steps li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:6px;padding:3px 0;color:var(--mute)}
+.steps li b{color:var(--ink);font-weight:600}
+.steps li::before{content:"✓";color:var(--grn);font-weight:700}
+.steps li.pending{opacity:0}
+.steps li.show{opacity:1;transition:opacity .25s}
+.slip{border:2px solid var(--ink);padding:20px 20px 16px}
+.slip .cap{font-size:13px;color:var(--mute)}
+.verdict{font-size:clamp(26px,3.4vw,40px);margin:6px 0 4px}
+.v-yes{color:var(--red)}.v-no{color:var(--grn)}.v-na{color:var(--ink)}
+.sub{font-family:Archivo,system-ui,sans-serif;font-stretch:112%;font-weight:800;font-size:18px;color:var(--grn);margin-bottom:12px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:0;border-top:1px solid var(--rule);margin:14px 0 0}
+.facts div{padding:10px 12px 10px 0;border-bottom:1px solid var(--rule)}
+.facts .k{font-size:13px;color:var(--mute)}
+.facts .v{font-weight:600;font-size:15px}
+.why{margin:14px 0 0;padding:0;list-style:none;font-size:15px}
+.why li{border-top:1px solid var(--rule);padding:8px 0}
+.why a{color:inherit;text-decoration-color:var(--red);text-underline-offset:3px;white-space:nowrap}
+.warn{border-left:4px solid var(--red);padding:8px 12px;background:var(--soft);font-size:14px;margin-top:12px}
+.note{font-size:13px;color:var(--mute);margin-top:12px}
+.empty{border:2px dashed var(--rule);padding:28px;color:var(--mute)}
+.lower{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:36px}
+.src{list-style:none;margin:0;padding:0;font-size:14px}
+.src li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;border-top:1px solid var(--rule);padding:8px 0}
+.src span{color:var(--mute);white-space:nowrap}
+.src a{color:inherit;text-underline-offset:3px;text-decoration-color:var(--red)}
+.upd p{margin:0 0 10px;font-size:15px}
+footer{font-size:13px;color:var(--mute);border-top:1px solid var(--rule)}
+@media(max-width:860px){.main,.lower,.head{grid-template-columns:minmax(0,1fr)}.badge{justify-self:start}}
+@media(prefers-reduced-motion:reduce){.steps li.pending{opacity:1}.steps li.show{transition:none}}
+</style>
+
+<section class="band"><div class="wrap">
+  <div class="head">
+    <div>
+      <h1>Нострификация агенти</h1>
+      <p class="lede">Хорижий таълим ёки илмий даража ҳужжати Ўзбекистонда тан олинадими, нострификация қилинадими ва қайси тартибда. Агент ҳолатни нормалар бўйича текширади ва ҳар бир хулосага lex.uz ҳаволасини беради.</p>
+    </div>
+    <span class="badge">Демо · нормалар 30.11.2026 ҳолатида</span>
+  </div>
+
+  <div class="main">
+    <div class="panel">
+      <h2>Тайёр мисоллар</h2>
+      <div class="chips" id="chips"></div>
+      <h2>Ҳолатингизни киритинг</h2>
+      <form id="f">
+        <label class="f" for="type">Ҳужжат тури</label>
+        <select id="type">
+          <option value="school">Умумий ўрта / ўрта таълим (аттестат, сертификат)</option>
+          <option value="kasbiy">Касбий / профессионал / ўрта махсус таълим</option>
+          <option value="oliy" selected>Олий таълим (бакалавр, магистр, мутахассис)</option>
+          <option value="qayta">Кадрларни қайта тайёрлаш</option>
+          <option value="malaka">Малака ошириш</option>
+          <option value="phd">Илмий даража (PhD, DSc, фан номзоди, фан доктори)</option>
+        </select>
+        <label class="f" for="year">Ҳужжат берилган йил</label>
+        <input id="year" type="number" min="1950" max="2026" value="2023" inputmode="numeric">
+        <div id="c620">
+          <label class="f">Махсус шартлар (620-сон Низом, 7-банд)</label>
+          <div class="checks">
+            <label><input type="checkbox" id="pre92">1992 йил 1 январгача ўқишга кирганман</label>
+            <label><input type="checkbox" id="filial">Ўзбекистондаги хорижий филиал ёки қўшма дастур</label>
+            <label><input type="checkbox" id="top1000">QS, THE ёки ARWU рўйхатида TOP-1000 ОТТ (бутун ўқиш даврида)</label>
+            <label><input type="checkbox" id="maqsad">Вазирлик ёки давлат улуши 50%+ корхона йўлланмаси билан мақсадли ўқиш</label>
+            <label><input type="checkbox" id="enqa">ENQA аъзоси аккредитация қилган ташкилот</label>
+            <label><input type="checkbox" id="c12">АҚШ, Австралия, Исроил, Канада, Сингапур, Ж. Корея, Хитой, Япония, Буюк Британия, Германия, Франция ёки Италия аккредитацияси</label>
+            <label><input type="checkbox" id="treaty">Халқаро шартнома, жумладан Ўзбекистон–Россия Битими (30.05.2019)</label>
+          </div>
+        </div>
+        <div id="c161" hidden>
+          <label class="f">Махсус шартлар (161-сон Регламент, 16-банд)</label>
+          <div class="checks">
+            <label><input type="checkbox" id="d_treaty">Халқаро шартнома ёки Президент/Ҳукумат ҳужжати асосида мақсадли тайёрлаш</label>
+            <label><input type="checkbox" id="d_top300">Фан тармоғи бўйича TOP-300 ОТТда олинган PhD/DSc</label>
+            <label><input type="checkbox" id="d_eyu">Вазирлик йўлланмаси ёки «Эл-юрт умиди» жамғармаси орқали</label>
+          </div>
+        </div>
+        <label class="checks" style="margin-top:12px"><span style="display:flex;gap:10px"><input type="checkbox" id="lowinc">Ижтимоий реестрдаги оила аъзоси ёки I–II гуруҳ ногиронлиги</span></label>
+        <button class="go" type="submit">Агентдан хулоса олиш</button>
+      </form>
+    </div>
+
+    <div class="panel">
+      <h2>Агент жавоби</h2>
+      <div class="chat" id="chat"><div class="empty">Мисолни танланг ёки ҳолатингизни киритинг. Агент нормаларни кетма-кет текшириб, хулоса беради.</div></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap lower">
+  <div class="panel">
+    <h2>Агент текширадиган манбалар</h2>
+    <ul class="src" id="src"></ul>
+  </div>
+  <div class="panel upd">
+    <h2>Таҳлил ҳужжатига нисбатан янгиланишлар</h2>
+    <p><b>456-сон қарор энди очиқ.</b> 27.08.2026 даги таҳлилда унинг матни ҳали очилмаган эди. 30.11.2026 ҳолатида lex.uz да 620-сон Низомнинг 19 ва 20-бандлари ҳамда 1-иловаси 456-сон таҳририда. Ўзгариш фақат умумий ўрта ва ўрта таълим ҳужжатларига тегишли: улар Ўзбекистон ҳужжатларига тенглаштирилиб тан олинади. Ҳужжат шаҳодатнома ўрнини боса олмаса, мактабда яқуний давлат аттестацияси тавсия этилади. Олий, касбий ва илмий даража ҳужжатлари бўйича хулосалар ўзгармади.</p>
+    <p><b>Ваколатли орган.</b> Касбий, олий таълим, қайта тайёрлаш ва малака ошириш ҳужжатларини ОТФИВ ҳузуридаги Билим ва малакаларни баҳолаш агентлиги тан олади (Низом, 4-банд). Таълим сифатини таъминлаш миллий агентлиги TOP-1000 ОТТ рўйхатини вазирлик билан қўшма қарор орқали тасдиқлайди (7-банд).</p>
+    <p class="note">Таҳлилий хулоса: ПФ-213 га кўра ОТФИВ ва Мактабгача ва мактаб таълими вазирлиги Таълим ва илм-фан вазирлигига бирлаштирилган. Низом матнида вазирликларнинг аввалги номлари сақланган.</p>
+  </div>
+</div></section>
+
+<footer class="band"><div class="wrap">Демо версия. Агент 620-сон Низом, 161-сон Регламент ва my.gov.uz хизмат карточкаларидаги қоидаларни қўллайди; йиғим суммалари порталдаги ҳисоб бўйича (1 БҲМ = 412 000 сўм). Бу таҳлилий маълумот, ҳуқуқий маслаҳат эмас. Аниқ ҳолат бўйича ваколатли орган ёки юридик хизмат хулосаси олинади.</div></footer>
+
+<script>
+{
+const LEX={637:'https://lex.uz/docs/-5013007',620:'https://lex.uz/docs/-4441142',840:'https://lex.uz/docs/-7967393',35:'https://lex.uz/docs/-8027513',456:'https://lex.uz/docs/-8434026',345:'https://lex.uz/docs/-5443524',161:'https://lex.uz/docs/-8128883',213:'https://lex.uz/docs/-8519155'};
+const SRC=[['ЎРҚ-637 «Таълим тўғрисида», 60-модда',637,'23.09.2020'],['ВМҚ-620, тан олиш тартиби ҳақида Низом',620,'24.07.2019'],['ВМҚ-840: 4, 6, 7, 44, 55-бандлар',840,'30.12.2025'],['ВМҚ-35: йиғим имтиёзлари (6-банд)',35,'29.01.2026'],['ВМҚ-456: 19, 20-бандлар, 1-илова',456,'24.08.2026'],['ВМҚ-345: апостиль талаби',345,'03.06.2021'],['ВМҚ-161: илмий даража Регламенти',161,'09.04.2026'],['ПФ-213: Таълим ва илм-фан вазирлиги',213,'03.10.2026']];
+document.getElementById('src').innerHTML=SRC.map(s=>`<li><a href="${LEX[s[1]]}">${s[0]}</a><span>${s[2]}</span></li>`).join('')+'<li>my.gov.uz хизматлари №210, №290, №1389<span>карточка</span></li><li>Ўзбекистон–Россия Ҳукуматлари Битими<span>30.05.2019</span></li>';
+
+const BHM=412000;
+const sum=n=>Math.round(n).toLocaleString('ru-RU').replace(/ /g,' ')+' сўм';
+const L=(n,t)=>`<a href="${LEX[n]}">${t}</a>`;
+const TYPES={school:'умумий ўрта / ўрта таълим ҳужжати',kasbiy:'касбий таълим ҳужжати',oliy:'олий таълим дипломи',qayta:'қайта тайёрлаш ҳужжати',malaka:'малака ошириш ҳужжати',phd:'илмий даража ҳужжати'};
+const ids=['pre92','filial','top1000','maqsad','enqa','c12','treaty','d_treaty','d_top300','d_eyu','lowinc'];
+const EX=[
+ {t:'Россия университети, бакалавр дипломи, 2023',c:{type:'oliy',year:2023,treaty:1}},
+ {t:'Германия, магистр, ENQA аккредитацияси, 2021',c:{type:'oliy',year:2021,enqa:1,c12:1}},
+ {t:'Туркия, мактаб аттестати, 2024',c:{type:'school',year:2024}},
+ {t:'Ж. Корея, PhD, TOP-300 ОТТ, 2025',c:{type:'phd',year:2025,d_top300:1}},
+ {t:'Қозоғистон, коллеж дипломи, 2022',c:{type:'kasbiy',year:2022}},
+ {t:'Москва, олий таълим дипломи, 1989',c:{type:'oliy',year:1989}},
+ {t:'Малайзия, бакалавр, махсус шартсиз, 2024',c:{type:'oliy',year:2024}},
+ {t:'Хорижий малака ошириш сертификати, 2025',c:{type:'malaka',year:2025}}];
+document.getElementById('chips').innerHTML=EX.map((e,i)=>`<button type="button" class="chip" data-i="${i}">${e.t}</button>`).join('');
+
+const $=id=>document.getElementById(id);
+function setForm(c){$('type').value=c.type;$('year').value=c.year;ids.forEach(k=>$(k).checked=!!c[k]);toggle()}
+function readForm(){const c={type:$('type').value,year:+$('year').value||0};ids.forEach(k=>c[k]=$(k).checked);return c}
+function toggle(){const p=$('type').value==='phd';$('c620').hidden=p;$('c161').hidden=!p}
+$('type').addEventListener('change',toggle);
+
+function decide(c){
+  const steps=[`<b>ЎРҚ-637, 60-модда</b>: 1992 йил 1 январдан кейинги хорижий ҳужжат тан олишдан ўтгач кучга эга бўлади`];
+  const why=[],facts=[];let verdict,cls,sub='',warn='';
+  const after22=c.year>=2022;
+  if(c.type==='phd'){
+    steps.push(`<b>ВМҚ-161, Регламент</b>: илмий даража ҳужжатлари учун алоҳида тартиб`);
+    if(c.year&&c.year<1992){verdict='Нострификация қилинмайди';cls='v-no';sub='Ҳужжат Ўзбекистонда ҳақиқий ҳисобланади';
+      steps.push(`<b>Регламент, 4-банд</b>: 1992 йилгача берилган фан доктори/номзоди ва унвон ҳужжатлари ҳақиқий`);
+      why.push(`1992 йил 1 январгача хорижий аттестация органлари берган фан доктори, фан номзоди, профессор, доцент ва катта илмий ходим ҳужжатлари ҳақиқий ҳисобланади: ${L(161,'ВМҚ-161, Регламент 4-банд')}`);
+      facts.push(['Ариза','талаб этилмайди']);
+    } else {
+      const direct=c.d_treaty||c.d_top300||c.d_eyu;
+      verdict='Нострификация қилинади';cls='v-yes';sub=direct?'Тўғридан-тўғри, илмий экспертизасиз':'Эксперт баҳолаш билан';
+      steps.push(`<b>Регламент, 3-банд</b>: хорижий илмий даража тан олинади ва нострификация қилинади`);
+      steps.push(`<b>Регламент, 16-банд</b>: экспертизасиз ҳолатлар ${direct?'— мос келди':'— мос келмади'}`);
+      why.push(`Илмий даража ҳужжати ваколатли орган томонидан эксперт баҳолаш билан ёки экспертизасиз тан олинади ва эквивалентлиги қайд этилади: ${L(161,'ВМҚ-161, Регламент 3-банд')}`);
+      if(direct)why.push(`Танланган шарт 16-бандда назарда тутилган: илмий экспертиза ўтказилмайди, йиғим ундирилмайди: ${L(161,'Регламент 16-банд')}`);
+      facts.push(['Ваколатли орган','Олий аттестация комиссияси'],['Давлат хизмати','my.gov.uz №1389'],['Йиғим',direct?'ундирилмайди':'0,9 БҲМ ≈ '+sum(.9*BHM)],['Муддат','28 иш куни (портал карточкаси)']);
+    }
+    return {steps,verdict,cls,sub,why,facts,warn};
+  }
+  if(c.year&&c.year<1992){
+    steps.push(`<b>ВМҚ-620, Низом 1-банд</b>: фақат 1992 йил 1 январдан кейин берилган ҳужжатларга татбиқ этилади`);
+    steps.push(`<b>Низом, 55-банд</b>: 1992 йилгача таълим олганлар учун маълумот киритиш тартиби`);
+    verdict='Нострификация қилинмайди';cls='v-na';sub='620-сон Низом татбиқ этилмайди';
+    why.push(`Низом 1992 йил 1 январгача берилган ҳужжатларга татбиқ этилмайди: ${L(620,'ВМҚ-620, Низом 1-банд')}`);
+    why.push(`Маълумотларни вазирлик ва идоралар ахборот тизимларига киритиш учун Агентликка мурожаат қилиш мумкин: ${L(840,'Низом 55-банд (ВМҚ-840)')}`);
+    facts.push(['Мурожаат','Билим ва малакаларни баҳолаш агентлиги'],['Мақсад','маълумотни тизимга киритиш']);
+    return {steps,verdict,cls,sub,why,facts,warn};
+  }
+  if(c.type==='school'){
+    steps.push(`<b>ВМҚ-620, Низом</b>: умумий ўрта ва ўрта таълим ҳужжатлари ҳудудий комиссияларда тан олинади`);
+    steps.push(`<b>Низом 19–20-бандлар (ВМҚ-456)</b>: тенглаштириш ва маълумотнома`);
+    verdict='Тан олинади';cls='v-no';sub='Нострификация эмас: Ўзбекистон ҳужжатига тенглаштирилади';
+    why.push(`Ўқиш муддати умумий ўрта таълимда 9 йилдан, ўрта таълимда 11 йилдан кам бўлмаса, комиссия бир иш кунида хулоса тайёрлайди: ${L(620,'Низом 19-банд')}`);
+    why.push(`Ҳужжат Ўзбекистондаги умумий ўрта ёки ўрта таълим ҳужжатига тенглаштирилиб тан олинади. Шаҳодатнома ўрнини боса олмаса, мактабда яқуний давлат аттестацияси тавсия этилади: ${L(456,'ВМҚ-456 таҳрири')}`);
+    facts.push(['Давлат хизмати','my.gov.uz №290'],['Йиғим','бепул'],['Муддат','4 иш куни (портал)'],['Натижа','маълумотнома (Низом 2-илова)']);
+    if(after22)warn='Ҳужжат 2022 йилдан кейин берилган: тан олишга топширишда апостиль талаб этилади (ВМҚ-345 таҳрири).';
+    return {steps,verdict,cls,sub,why,facts,warn};
+  }
+  const conds={pre92:'1992 йилгача ўқишга кирган',filial:'хорижий филиал ёки қўшма дастур',top1000:'TOP-1000 ОТТ',maqsad:'мақсадли тайёрлаш',enqa:'ENQA аккредитацияси',c12:'12 давлат аккредитацияси',treaty:'халқаро шартнома'};
+  const hit=Object.keys(conds).filter(k=>c[k]);
+  const always=c.type==='kasbiy'||c.type==='malaka';
+  const direct=always||hit.length>0;
+  steps.push(`<b>ВМҚ-620, Низом 4-банд</b>: ваколатли орган — Билим ва малакаларни баҳолаш агентлиги`);
+  steps.push(`<b>Низом 7-банд (ВМҚ-840 таҳрири)</b>: синовсиз тан олиш ҳолатлари ${direct?'— мос келди':'— мос келмади'}`);
+  steps.push(`<b>Низом 6-банд (ВМҚ-35)</b>: йиғим миқдори ва имтиёзлар`);
+  verdict='Нострификация қилинади';cls='v-yes';sub=direct?'Синовсиз, тўғридан-тўғри тан олиш':'Эксперт хулосаси ва тест синови билан';
+  why.push(`${TYPES[c.type][0].toUpperCase()+TYPES[c.type].slice(1)} тан олинади ва эквивалентлиги қайд этилади (my.gov.uz №210): ${L(620,'ВМҚ-620, Низом')}`);
+  if(always)why.push(`Касбий таълим ва малака ошириш ҳужжатлари 7-бандга кўра доим синовсиз тан олинади: ${L(620,'Низом 7-банд')}`);
+  else if(direct)why.push(`Мос келган шарт: ${hit.map(k=>conds[k]).join(', ')}. Ҳужжат синовсиз тан олинади, бироқ ариза бериш ва гувоҳнома расмийлаштириш сақланади: ${L(620,'Низом 7, 8, 44-бандлар')}`);
+  else why.push(`7-банддаги шартлар йўқ: эксперт гуруҳи ижобий хулоса бергач ва тест синовидан ўтгач гувоҳнома берилади: ${L(840,'Низом 44-банд')}`);
+  if(c.treaty&&c.type!=='kasbiy'&&c.type!=='malaka')why.push(`Ўзбекистон–Россия Битими (30.05.2019) ўзаро тан олишни назарда тутади; 7-банддаги халқаро шартнома ҳолатига киради.`);
+  const mult=c.type==='kasbiy'?2:3;let fee=mult*BHM*.9;if(c.lowinc)fee*=.5;
+  const form={kasbiy:'3-илова',oliy:'4-илова',qayta:'5-илова',malaka:'6-илова'}[c.type];
+  facts.push(['Ваколатли орган','Билим ва малакаларни баҳолаш агентлиги'],['Давлат хизмати','my.gov.uz №210'],['Йиғим (портал, 90%)',`${mult} БҲМ × 90%${c.lowinc?' × 50%':''} ≈ ${sum(fee)}`],['Натижа',`гувоҳнома (Низом ${form})`]);
+  if(c.lowinc)why.push(`Ижтимоий реестр тоифалари ва I–II гуруҳ ногиронлиги бўлган шахсларга йиғимнинг 50 фоизи: ${L(35,'ВМҚ-35, Низом 6-банд')}`);
+  if(after22)warn='Ҳужжат 2022 йилдан кейин берилган: тан олишга топширишда берган давлат ваколатли органининг апостили талаб этилади (Низом, ВМҚ-345 таҳрири).';
+  return {steps,verdict,cls,sub,why,facts,warn};
+}
+
+const chat=$('chat');const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function ask(c,label){
+  const r=decide(c);
+  const q=label||`${TYPES[c.type]}, ${c.year} йил`;
+  chat.innerHTML=`<div class="msg-u"><small>Сиз</small>${q}</div>
+  <div><div class="who">Нострификация агенти · нормаларни текширяпти</div>
+  <ul class="steps">${r.steps.map(s=>`<li class="pending">${'<span>'+s+'</span>'}</li>`).join('')}</ul>
+  <div class="slip" id="slip" ${reduce?'':'hidden'}>
+    <div class="cap">Хулоса · ${TYPES[c.type]} · ${c.year} йил</div>
+    <div class="verdict ${r.cls}">${r.verdict}</div>
+    ${r.sub?`<div class="sub">${r.sub}</div>`:''}
+    <ul class="why">${r.why.map(w=>`<li>${w}</li>`).join('')}</ul>
+    ${r.facts.length?`<div class="facts">${r.facts.map(f=>`<div><div class="k">${f[0]}</div><div class="v">${f[1]}</div></div>`).join('')}</div>`:''}
+    ${r.warn?`<div class="warn">${r.warn}</div>`:''}
+    <p class="note">Таҳлилий хулоса. Якуний қарорни ваколатли орган қабул қилади.</p>
+  </div></div>`;
+  const li=[...chat.querySelectorAll('.steps li')];
+  if(reduce){li.forEach(x=>x.classList.add('show'));return}
+  li.forEach((x,i)=>setTimeout(()=>x.classList.add('show'),180*(i+1)));
+  setTimeout(()=>{$('slip').hidden=false},180*(li.length+1));
+  if(innerWidth<860)setTimeout(()=>chat.scrollIntoView({behavior:'smooth',block:'start'}),60);
+}
+document.getElementById('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const ex=EX[+b.dataset.i];setForm(ex.c);ask(readForm(),ex.t)});
+$('f').addEventListener('submit',e=>{e.preventDefault();const c=readForm();if(!c.year||c.year<1950||c.year>2026){chat.innerHTML='<div class="empty">Ҳужжат берилган йилни 1950–2026 оралиғида киритинг.</div>';return}ask(c)});
+setForm(EX[0].c);ask(readForm(),EX[0].t);
+}
+</script>
