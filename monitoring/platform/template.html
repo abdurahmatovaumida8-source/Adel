@@ -1,0 +1,187 @@
+<title>Лекс-Таълим Монитор</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,800&family=Archivo:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a register colleagues in a quality agency rely on
+   IDEA the national legislation gazette, printed as a timetable of acts
+   PICTURE a true-scale timeline of the 96-day period, every act a mark, red for high impact
+   COLOUR white, black, signal red #e4002b, one grey; night #0e0e0e
+   TYPE Archivo wide 800 for display + Archivo text
+   LAYOUT laptop: title and figures across the top, timeline full width, then alerts in two columns and deadlines; phone: stacked, timeline vertical-safe */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f2f2f2);--mute:light-dark(#6b6b6b,#9a9a9a);--rule:light-dark(#d9d9d9,#2c2c2c);--soft:light-dark(#f4f4f4,#1a1a1a);--red:light-dark(#e4002b,#ff3d5c);--mid:light-dark(#111,#f2f2f2);--low:light-dark(#b5b5b5,#555)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,.num{font-family:Archivo,system-ui,sans-serif;font-stretch:112%;font-weight:800;letter-spacing:-.02em;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,4.6vw,52px)}
+h2{font-size:clamp(22px,2.4vw,28px);margin-bottom:16px}
+.top{border-top:8px solid var(--ink);display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:32px;align-items:end;padding-top:20px}
+.lede{color:var(--mute);margin:12px 0 0;max-width:60ch}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(7.5em,1fr));gap:0;border-left:1px solid var(--rule)}
+.figs div{padding:4px 14px;border-right:1px solid var(--rule)}
+.num{font-size:clamp(34px,4vw,48px)}
+.figs .red .num{color:var(--red)}
+.lbl{font-size:13px;color:var(--mute);line-height:1.3}
+.tl{margin-top:28px;border-top:2px solid var(--ink)}
+.tlhead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;padding-top:10px;font-size:14px}
+.key{display:flex;gap:16px;flex-wrap:wrap;color:var(--mute)}
+.key i{display:inline-block;width:10px;height:10px;margin-right:6px;vertical-align:-1px}
+.fig{position:relative;height:200px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:13px Archivo,system-ui,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.grid2{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:40px}
+.alert{border-top:1px solid var(--rule);padding:14px 0;display:grid;grid-template-columns:3.2em minmax(0,1fr);gap:12px}
+.alert:first-of-type{border-top:2px solid var(--red)}
+.alert .n{font-family:Archivo;font-stretch:112%;font-weight:800;font-size:28px;color:var(--red);line-height:1}
+.alert h3{margin:0 0 4px;font-size:17px;line-height:1.3}
+.alert p{margin:0;font-size:15px}
+.alert .meta{font-size:13px;color:var(--mute);margin-top:6px}
+a{color:inherit;text-decoration-color:var(--red);text-underline-offset:3px}
+.dl{list-style:none;margin:0;padding:0}
+.dl li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;border-top:1px solid var(--rule);padding:12px 0}
+.dl .d{font-family:Archivo;font-stretch:112%;font-weight:800;font-size:20px;white-space:nowrap;line-height:1.2}
+.dl .past .d{color:var(--red)}
+.dl small{display:block;color:var(--mute);font-size:13px}
+.tag{display:inline-block;font-size:12px;padding:1px 7px;border:1px solid currentColor;border-radius:2px;margin-left:6px;vertical-align:1px}
+.reg{border-top:8px solid var(--ink);padding-top:20px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px;align-items:center}
+.ctl input,.ctl select{font:16px Archivo,system-ui,sans-serif;padding:9px 11px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);border-radius:2px}
+.ctl input{flex:1 1 260px}
+.ctl button{font:500 15px Archivo,system-ui,sans-serif;padding:9px 14px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:2px;cursor:pointer;min-height:44px}
+.ctl button:hover{background:var(--ink);color:var(--bg)}
+.count{font-size:14px;color:var(--mute)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-weight:600;border-bottom:2px solid var(--ink);padding:8px 8px 8px 0;white-space:nowrap;cursor:pointer}
+td{border-bottom:1px solid var(--rule);padding:10px 8px 10px 0;vertical-align:top}
+td.nw{white-space:nowrap;font-variant-numeric:tabular-nums}
+tr.row{cursor:pointer}
+tr.row:hover td{background:var(--soft)}
+.imp{display:inline-block;width:10px;height:10px;margin-right:6px}
+.imp.юқори{background:var(--red)}.imp.ўрта{background:var(--mid)}.imp.паст{background:var(--low)}
+tr.det td{background:var(--soft);font-size:14px;padding:12px}
+.det dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 16px;margin:0}
+.det dt{color:var(--mute)}.det dd{margin:0}
+.empty{padding:24px 0;color:var(--mute)}
+.open li{margin-bottom:8px}
+footer{font-size:13px;color:var(--mute);border-top:1px solid var(--rule)}
+@media(max-width:860px){.top,.grid2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.fig{height:260px}table{font-size:13px}.stack thead{display:none}.stack tr.row{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack tr.row td{display:flex;justify-content:space-between;gap:12px;border:0;padding:2px 0}.stack tr.row td::before{content:attr(data-l);color:var(--mute)}}
+</style>
+
+<section class="band"><div class="wrap">
+  <div class="top">
+    <div>
+      <h1>Таълим қонунчилиги мониторинги</h1>
+      <p class="lede">lex.uz даги таълимга оид НҲҲ, Таълим сифатини таъминлаш миллий агентлиги учун. Давр: 27.08 — 30.11.2026, 96 кун, расмий эълонлар календари бўйича.</p>
+    </div>
+    <div class="figs" id="figs"></div>
+  </div>
+  <div class="tl">
+    <div class="tlhead"><strong>Давр хронологияси: қабул ёки ўзгартирилган кун бўйича</strong>
+      <span class="key"><span><i style="background:var(--red)"></i>юқори аҳамият</span><span><i style="background:var(--mid)"></i>ўрта</span><span><i style="background:var(--low)"></i>паст</span></span></div>
+    <div class="fig" id="tl"></div>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap grid2">
+  <div>
+    <h2>Диққат: агентлик функцияларига бевосита таъсир</h2>
+    <div id="alerts"></div>
+  </div>
+  <div>
+    <h2>Муддатлар</h2>
+    <ul class="dl" id="dl"></ul>
+    <h2 style="margin-top:32px">Очиқ масалалар</h2>
+    <ul class="open" id="open"></ul>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap reg">
+  <h2>Ҳужжатлар реестри</h2>
+  <div class="ctl">
+    <input id="q" type="search" placeholder="Номи, рақами ёки изоҳ бўйича қидириш" aria-label="Қидириш">
+    <select id="fi" aria-label="Аҳамият"><option value="">Барча аҳамият</option><option>юқори</option><option>ўрта</option><option>паст</option></select>
+    <select id="ft" aria-label="Тури"><option value="">Барча турлар</option></select>
+    <select id="fs" aria-label="Гуруҳ"><option value="">Базавий ва янги</option><option value="B">Базавий</option><option value="N">Давр ичидаги янги</option></select>
+    <button id="reset" type="button">Тозалаш</button>
+    <span class="count" id="cnt"></span>
+  </div>
+  <div class="scroll"><table class="stack"><thead><tr>
+    <th data-k="imp">Аҳамият</th><th data-k="tur">Ҳужжат</th><th data-k="nomi">Номи</th><th data-k="kuch">Кучга кириш</th><th data-k="tahrir">Охирги таҳрир</th><th data-k="holat">Ҳолати</th>
+  </tr></thead><tbody id="tb"></tbody></table></div>
+  <p class="empty" id="empty" hidden>Танланган шартларга мос ҳужжат йўқ.</p>
+</div></section>
+
+<footer class="band"><div class="wrap">Манба: lex.uz, ҳар бир ҳужжат ҳаволаси реестрда. Маълумот 30.11.2026 ҳолатига. Таҳлилий маълумот бўлиб, ҳуқуқий маслаҳат эмас: якуний ҳуқуқий баҳони агентликнинг юридик хизмати беради.</div></footer>
+
+<script>
+{
+const R=__REGISTRY__;
+const A=__ALERTS__;
+const D=__DEADLINES__;
+const O=__OPEN__;
+const TODAY=new Date('2026-11-30');
+const P0=new Date('2026-08-27'),P1=new Date('2026-11-30');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=s=>s&&/^\d{4}-\d\d-\d\d$/.test(s)?s.slice(8)+'.'+s.slice(5,7)+'.'+s.slice(0,4):(s||'—');
+const rank={'юқори':0,'ўрта':1,'паст':2};
+const byId=Object.fromEntries(R.map(r=>[r.id,r]));
+
+// figures
+const nNew=R.filter(r=>r.id[0]==='N').length,nHigh=R.filter(r=>r.imp==='юқори'&&(r.id[0]==='N'||inP(r.tahrir))).length;
+const nextD=D.filter(d=>new Date(d.date)>=TODAY).length;
+function inP(s){const d=new Date(s);return s&&d>=P0&&d<=P1}
+const figs=[[R.length,'реестрдаги ҳужжат'],[nNew,'давр ичида янги'],[nHigh,'юқори аҳамиятли ўзгариш','red'],[nextD,'олдиндаги муддат']];
+document.getElementById('figs').innerHTML=figs.map(f=>`<div class="${f[2]||''}"><div class="num">${f[0]}</div><div class="lbl">${f[1]}</div></div>`).join('');
+
+// timeline
+const s=document.getElementById('tl');
+const pts=R.map(r=>{const d=r.id[0]==='N'?r.qabul:r.tahrir;return inP(d)?{r,d:new Date(d)}:null}).filter(Boolean).sort((a,b)=>rank[b.r.imp]-rank[a.r.imp]);
+const months=[['2026-09-01','сентябрь'],['2026-10-01','октябрь'],['2026-11-01','ноябрь']];
+const draw=()=>{const W=s.clientWidth,H=s.clientHeight,m={l:6,r:6,t:28,b:30};const x=d=>m.l+(d-P0)/(P1-P0)*(W-m.l-m.r);
+  const col={};pts.forEach(p=>{const k=Math.round(x(p.d)/14);col[k]=(col[k]||0)+1;p.k=k;p.lv=col[k]});
+  const step=Math.min(22,(H-m.t-m.b)/Math.max(...Object.values(col),1));
+  let g=`<line x1="${m.l}" x2="${W-m.r}" y1="${H-m.b}" y2="${H-m.b}" stroke="var(--ink)" stroke-width="2"/>`;
+  months.forEach(([d,n])=>{const X=x(new Date(d));g+=`<line x1="${X}" x2="${X}" y1="${m.t-10}" y2="${H-m.b+6}" stroke="var(--rule)"/><text x="${X+4}" y="${H-m.b+22}">${n}</text>`});
+  pts.forEach(p=>{const X=x(p.d),Y=H-m.b-p.lv*step+step/2-2,c=p.r.imp==='юқори'?'var(--red)':p.r.imp==='ўрта'?'var(--mid)':'var(--low)',sz=p.r.imp==='юқори'?14:10;
+    g+=`<rect class="pt" data-id="${esc(p.r.id)}" x="${X-sz/2}" y="${Y-sz/2}" width="${sz}" height="${sz}" fill="${c}" style="cursor:pointer"><title>${esc(fmt(p.d.toISOString().slice(0,10))+' · '+p.r.tur+' '+p.r.raqam+' · '+p.r.nomi)}</title></rect>`});
+  const big=pts.filter(p=>p.r.imp==='юқори').sort((a,b)=>a.d-b.d).at(-1);
+  if(big&&W>520){const X=x(big.d);g+=`<text x="${X-8}" y="${m.t-12}" text-anchor="end">Охирги: ${esc(big.r.raqam)}, ${fmt(big.d.toISOString().slice(0,10))}</text>`}
+  s.innerHTML=`<svg role="img" aria-label="Давр хронологияси">${g}</svg>`;
+  s.querySelectorAll('.pt').forEach(el=>el.addEventListener('click',()=>openRow(el.dataset.id)))};
+const ro=new ResizeObserver(draw);ro.observe(s);
+
+// alerts
+document.getElementById('alerts').innerHTML=A.map((a,i)=>`<div class="alert"><div class="n">${i+1}</div><div><h3>${esc(a.t)}</h3><p>${esc(a.what)}</p><p class="meta">Масъул: ${esc(a.who)} · Кучга кириш: ${esc(a.kuch)} · ${a.links.map(l=>`<a href="${esc(l)}">lex.uz</a>`).join(', ')}</p></div></div>`).join('');
+
+// deadlines
+document.getElementById('dl').innerHTML=D.map(d=>{const past=new Date(d.date)<TODAY;return `<li class="${past?'past':''}"><span class="d">${d.approx?'≈ ':''}${fmt(d.date)}</span><span>${esc(d.task)}${past?'<span class="tag">муддат ўтган</span>':''}<small>${esc(d.basis)} · ${esc(d.who)}</small></span></li>`}).join('');
+document.getElementById('open').innerHTML=O.map(o=>`<li>${esc(o)}</li>`).join('');
+
+// registry
+const types=[...new Set(R.map(r=>r.tur))].sort();
+document.getElementById('ft').insertAdjacentHTML('beforeend',types.map(t=>`<option>${esc(t)}</option>`).join(''));
+let sortK='imp',sortD=1,openId=null;
+const val=(r,k)=>k==='imp'?rank[r.imp]:k==='kuch'||k==='tahrir'?(r[k]||'0'):(r[k]||'').toLowerCase();
+const tb=document.getElementById('tb');
+function render(){const q=document.getElementById('q').value.trim().toLowerCase(),fi=document.getElementById('fi').value,ft=document.getElementById('ft').value,fs=document.getElementById('fs').value;
+  let rows=R.filter(r=>(!fi||r.imp===fi)&&(!ft||r.tur===ft)&&(!fs||r.id[0]===fs)&&(!q||[r.raqam,r.nomi,r.izoh,r.organ,r.soha,r.funk].join(' ').toLowerCase().includes(q)));
+  rows.sort((a,b)=>{const x=val(a,sortK),y=val(b,sortK);return (x>y?1:x<y?-1:0)*(sortK==='kuch'||sortK==='tahrir'?-sortD:sortD)||(b.tahrir||'').localeCompare(a.tahrir||'')});
+  document.getElementById('cnt').textContent=rows.length+' / '+R.length+' ҳужжат';
+  document.getElementById('empty').hidden=rows.length>0;
+  tb.innerHTML=rows.map(r=>`<tr class="row" data-id="${esc(r.id)}" tabindex="0"><td data-l="Аҳамият" class="nw"><span class="imp ${esc(r.imp)}"></span>${esc(r.imp)}</td><td data-l="Ҳужжат" class="nw">${esc(r.tur)} ${esc(r.raqam)}</td><td data-l="Номи">${esc(r.nomi)}</td><td data-l="Кучга кириш" class="nw">${fmt(r.kuch)}</td><td data-l="Охирги таҳрир" class="nw">${fmt(r.tahrir)}</td><td data-l="Ҳолати">${esc(r.holat)}</td></tr>`+(openId===r.id?detail(r):'')).join('');}
+function detail(r){const f=[['Қабул қилинган',fmt(r.qabul)],['Орган',r.organ],['Соҳа',r.soha],['Агентлик функцияси',r.funk],['Масъул бўлим',r.masul],['Изоҳ',r.izoh||'—'],['Охирги текширув',fmt(r.tekshir)]];
+  return `<tr class="det"><td colspan="6"><dl>${f.map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}<dt>Манба</dt><dd><a href="${esc(r.url)}">${esc(r.url)}</a></dd></dl></td></tr>`}
+function openRow(id){openId=openId===id?null:id;document.getElementById('q').value='';['fi','ft','fs'].forEach(k=>document.getElementById(k).value='');render();const el=tb.querySelector(`tr[data-id="${CSS.escape(id)}"]`);el&&el.scrollIntoView({block:'center',behavior:'smooth'})}
+tb.addEventListener('click',e=>{const tr=e.target.closest('tr.row');if(tr&&!e.target.closest('a')){openId=openId===tr.dataset.id?null:tr.dataset.id;render()}});
+tb.addEventListener('keydown',e=>{if(e.key==='Enter'){const tr=e.target.closest('tr.row');if(tr){openId=openId===tr.dataset.id?null:tr.dataset.id;render()}}});
+['q','fi','ft','fs'].forEach(k=>document.getElementById(k).addEventListener('input',render));
+document.getElementById('reset').addEventListener('click',()=>{['q','fi','ft','fs'].forEach(k=>document.getElementById(k).value='');openId=null;render()});
+document.querySelectorAll('th[data-k]').forEach(th=>th.addEventListener('click',()=>{const k=th.dataset.k;sortD=sortK===k?-sortD:1;sortK=k;render()}));
+render();
+}
+</script>
