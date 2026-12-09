@@ -1,0 +1,446 @@
+{
+  "name": "WF2 Қабулни тасдиқлаш ва ижрога олиш",
+  "nodes": [
+    {
+      "id": "note0",
+      "name": "Изоҳ",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "content": "## WF2 — Қабулни тасдиқлаш\nИкки манба: Telegram тугмаси (WF0 орқали) ва e-mail даги «Хатни қабул қилдим» ҳаволаси (`/webhook/nqaae-ack?t=<token>`). Ҳолат **Қабул қилинди** ёки **Ижрода** га ўтади, вақт ва ким тасдиқлагани ёзилади, ОТТ масъулига тасдиқ хабарномаси юборилади. Такрорий босиш хавфсиз.",
+        "width": 520,
+        "height": 220
+      }
+    },
+    {
+      "id": "WF200",
+      "position": [
+        240,
+        300
+      ],
+      "typeVersion": 1.1,
+      "name": "Telegram тугмасидан (WF0)",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "WF211",
+      "position": [
+        480,
+        500
+      ],
+      "typeVersion": 2,
+      "name": "E-mail ҳаволаси (webhook)",
+      "type": "n8n-nodes-base.webhook",
+      "webhookId": "nqaae-ack",
+      "parameters": {
+        "path": "nqaae-ack",
+        "httpMethod": "GET",
+        "responseMode": "responseNode",
+        "options": {}
+      }
+    },
+    {
+      "id": "WF222",
+      "position": [
+        720,
+        300
+      ],
+      "typeVersion": 2,
+      "name": "Манбани текислаш",
+      "type": "n8n-nodes-base.code",
+      "parameters": {
+        "jsCode": "\nreturn $input.all().map(i => {\n  const j = i.json;\n  if (j.query) return { json: { manba: 'email', token: j.query.t, amal: 'qabul', kim: 'e-mail ҳавола', ip: j.headers?.['x-forwarded-for'] || '' } };\n  return { json: { manba: 'telegram', token: j.token, amal: j.tur, kim: '@' + (j.username || j.ism), chat_id: j.chat_id, callback_id: j.callback_id } };\n});"
+      }
+    },
+    {
+      "id": "WF233",
+      "position": [
+        960,
+        300
+      ],
+      "typeVersion": 4.5,
+      "name": "Ижро_ҳолати",
+      "type": "n8n-nodes-base.googleSheets",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "SET_ME",
+          "name": "NQAAE Google Sheets"
+        }
+      },
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $env.NQAAE_SHEET_ID }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Ижро_ҳолати"
+        },
+        "options": {}
+      },
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "id": "WF244",
+      "position": [
+        1200,
+        300
+      ],
+      "typeVersion": 2,
+      "name": "Ҳолатни ҳисоблаш",
+      "type": "n8n-nodes-base.code",
+      "parameters": {
+        "jsCode": "\nconst s = $('Манбани текислаш').first().json;\nconst row = $('Ижро_ҳолати').all().map(i => i.json).find(r => r.token === s.token);\nif (!row) return [{ json: { ...s, ok: false, javob: '⛔ Ҳавола яроқсиз ёки хат топилмади.' } }];\nconst now = new Date().toISOString();\nconst yakuniy = ['Жавоб келди', 'Текширилмоқда', 'Қайтарилди', 'Қабул қилинди (якунланди)'];\nif (yakuniy.includes(row.holat)) return [{ json: { ...s, ok: false, kalit: row.kalit, javob: `ℹ️ Бу хат бўйича ҳолат: «${row.holat}».` } }];\nif (s.amal === 'qabul' && row.qabul_vaqti) return [{ json: { ...s, ok: false, kalit: row.kalit, javob: `ℹ️ Хат аввал (${row.qabul_vaqti}) қабул қилинган.` } }];\nconst upd = { kalit: row.kalit };\nif (s.amal === 'qabul' || !row.qabul_vaqti) Object.assign(upd, { holat: 'Қабул қилинди', qabul_vaqti: now, kim_tasdiqladi: s.kim, tasdiq_kanali: s.manba });\nif (s.amal === 'ijro') Object.assign(upd, { holat: 'Ижрода', ijro_vaqti: now });\nconst javob = s.amal === 'ijro'\n  ? `▶️ №${row.xat_id} хат ижрога олинди. Муддат: ${row.muddat}. Жавобни Excel шаблонда шу ботга юборинг.`\n  : `✅ №${row.xat_id} хат ${now.slice(0,16).replace('T',' ')} да қабул қилинди. Ижро муддати: ${row.muddat}.\\nМаълумотни Excel шаблонда шу ботга файл сифатида ёки e-mail жавоби орқали юборинг.`;\nreturn [{ json: { ...s, ok: true, upd, javob, xat_id: row.xat_id, ott_id: row.ott_id } }];"
+      }
+    },
+    {
+      "id": "WF255",
+      "position": [
+        1440,
+        300
+      ],
+      "typeVersion": 2.2,
+      "name": "Янгилаш керакми?",
+      "type": "n8n-nodes-base.if",
+      "parameters": {
+        "conditions": {
+          "options": {
+            "typeValidation": "loose"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "WF266",
+      "position": [
+        1680,
+        180
+      ],
+      "typeVersion": 2,
+      "name": "Янгиланадиган қатор",
+      "type": "n8n-nodes-base.code",
+      "parameters": {
+        "jsCode": "return [{ json: $json.upd }];"
+      }
+    },
+    {
+      "id": "WF277",
+      "position": [
+        1920,
+        180
+      ],
+      "typeVersion": 4.5,
+      "name": "Ижро_ҳолати ни янгилаш",
+      "type": "n8n-nodes-base.googleSheets",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "SET_ME",
+          "name": "NQAAE Google Sheets"
+        }
+      },
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $env.NQAAE_SHEET_ID }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Ижро_ҳолати"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "matchingColumns": [
+            "kalit"
+          ],
+          "value": {}
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "WF288",
+      "position": [
+        2160,
+        300
+      ],
+      "typeVersion": 2,
+      "name": "Жавобни тайёрлаш",
+      "type": "n8n-nodes-base.code",
+      "parameters": {
+        "jsCode": "return [{ json: $(\"Ҳолатни ҳисоблаш\").first().json }];"
+      }
+    },
+    {
+      "id": "WF299",
+      "position": [
+        2400,
+        300
+      ],
+      "typeVersion": 2.2,
+      "name": "Каналга қараб",
+      "type": "n8n-nodes-base.if",
+      "parameters": {
+        "conditions": {
+          "options": {
+            "typeValidation": "loose"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.manba }}",
+              "rightValue": "telegram",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "WF21010",
+      "position": [
+        2640,
+        180
+      ],
+      "typeVersion": 1.2,
+      "name": "Тугма босилганини тасдиқлаш",
+      "type": "n8n-nodes-base.telegram",
+      "credentials": {
+        "telegramApi": {
+          "id": "SET_ME",
+          "name": "NQAAE Telegram Bot"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "resource": "callback",
+        "queryId": "={{ $json.callback_id }}",
+        "additionalFields": {
+          "text": "Қабул қилинди"
+        }
+      }
+    },
+    {
+      "id": "WF21111",
+      "position": [
+        2880,
+        180
+      ],
+      "typeVersion": 1.2,
+      "name": "Telegram: тасдиқ хабарномаси",
+      "type": "n8n-nodes-base.telegram",
+      "credentials": {
+        "telegramApi": {
+          "id": "SET_ME",
+          "name": "NQAAE Telegram Bot"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "chatId": "={{ $(\"Жавобни тайёрлаш\").first().json.chat_id }}",
+        "text": "={{ $(\"Жавобни тайёрлаш\").first().json.javob }}",
+        "additionalFields": {
+          "parse_mode": "HTML",
+          "appendAttribution": false
+        }
+      }
+    },
+    {
+      "id": "WF21212",
+      "position": [
+        3120,
+        420
+      ],
+      "typeVersion": 1.1,
+      "name": "Браузерга жавоб",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "=<html><head><meta charset=\"utf-8\"><title>NQAAE</title></head><body style=\"font-family:sans-serif;max-width:560px;margin:60px auto;text-align:center\"><h2>{{ $json.javob }}</h2><p>Раҳмат. Ушбу саҳифани ёпишингиз мумкин.</p></body></html>",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html; charset=utf-8"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Telegram тугмасидан (WF0)": {
+      "main": [
+        [
+          {
+            "node": "Манбани текислаш",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "E-mail ҳаволаси (webhook)": {
+      "main": [
+        [
+          {
+            "node": "Манбани текислаш",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Манбани текислаш": {
+      "main": [
+        [
+          {
+            "node": "Ижро_ҳолати",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ижро_ҳолати": {
+      "main": [
+        [
+          {
+            "node": "Ҳолатни ҳисоблаш",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ҳолатни ҳисоблаш": {
+      "main": [
+        [
+          {
+            "node": "Янгилаш керакми?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Янгилаш керакми?": {
+      "main": [
+        [
+          {
+            "node": "Янгиланадиган қатор",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Жавобни тайёрлаш",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Янгиланадиган қатор": {
+      "main": [
+        [
+          {
+            "node": "Ижро_ҳолати ни янгилаш",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ижро_ҳолати ни янгилаш": {
+      "main": [
+        [
+          {
+            "node": "Жавобни тайёрлаш",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Жавобни тайёрлаш": {
+      "main": [
+        [
+          {
+            "node": "Каналга қараб",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Каналга қараб": {
+      "main": [
+        [
+          {
+            "node": "Тугма босилганини тасдиқлаш",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Браузерга жавоб",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Тугма босилганини тасдиқлаш": {
+      "main": [
+        [
+          {
+            "node": "Telegram: тасдиқ хабарномаси",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Tashkent"
+  },
+  "pinData": {},
+  "active": false
+}

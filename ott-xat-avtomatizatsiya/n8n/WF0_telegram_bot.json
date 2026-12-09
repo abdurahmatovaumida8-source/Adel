@@ -1,0 +1,867 @@
+{
+  "name": "WF0 Telegram бот (кириш нуқтаси ва рўйхатдан ўтиш)",
+  "nodes": [
+    {
+      "id": "note0",
+      "name": "Изоҳ",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "content": "## WF0 — Telegram бот\nБитта бот фақат битта webhook га эга бўла олади, шунинг учун барча Telegram янгиланишлари шу ерга келади ва бошқа WF ларга тарқатилади.\n\n**Рўйхатдан ўтиш:** `t.me/<bot>?start=<reg_token>` → бот телефон сўрайди → реестрдаги рақам билан солиштирилади → `telegram_chat_id` ёзилади.",
+        "width": 520,
+        "height": 220
+      }
+    },
+    {
+      "id": "WF0Telegram00",
+      "position": [
+        240,
+        300
+      ],
+      "typeVersion": 1.1,
+      "name": "Telegram Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "credentials": {
+        "telegramApi": {
+          "id": "SET_ME",
+          "name": "NQAAE Telegram Bot"
+        }
+      },
+      "webhookId": "nqaae-bot",
+      "parameters": {
+        "updates": [
+          "message",
+          "callback_query"
+        ],
+        "additionalFields": {}
+      }
+    },
+    {
+      "id": "WF0Telegram11",
+      "position": [
+        480,
+        300
+      ],
+      "typeVersion": 2,
+      "name": "Хабар турини аниқлаш",
+      "type": "n8n-nodes-base.code",
+      "parameters": {
+        "jsCode": "\nconst u = $json;\nconst cb = u.callback_query;\nconst m = u.message || {};\nconst chat_id = String(cb ? cb.message.chat.id : m.chat?.id);\nconst user = cb ? cb.from : m.from;\nlet tur = 'yordam', data = {};\nif (cb) {\n  const [amal, token] = String(cb.data || '').split(':');\n  tur = amal === 'ack' ? 'qabul' : amal === 'ijro' ? 'ijro' : amal === 'xat' ? 'javob_tanlov' : 'yordam';\n  data = { token, callback_id: cb.id };\n} else if (m.text && m.text.startsWith('/start ')) {\n  tur = 'royxat_token'; data = { reg_token: m.text.slice(7).trim() };\n} else if (m.contact) {\n  tur = 'royxat_tel'; data = { telefon: '+' + String(m.contact.phone_number).replace(/\\D/g, '') };\n} else if (m.document) {\n  tur = 'fayl'; data = { file_id: m.document.file_id, file_name: m.document.file_name, caption: m.caption || '' };\n} else if (m.text && /^\\/(holat|qarzdorlar|eslatma)/.test(m.text)) {\n  tur = 'buyruq'; data = { buyruq: m.text.trim() };\n}\nreturn [{ json: { tur, chat_id, username: user?.username || '', ism: [user?.first_name, user?.last_name].filter(Boolean).join(' '), ...data } }];"
+      }
+    },
+    {
+      "id": "WF0Telegram22",
+      "position": [
+        720,
+        300
+      ],
+      "typeVersion": 3.2,
+      "name": "Йўналтириш",
+      "type": "n8n-nodes-base.switch",
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "typeValidation": "strict"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.tur }}",
+                    "rightValue": "royxat_token",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "royxat_token"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "typeValidation": "strict"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.tur }}",
+                    "rightValue": "royxat_tel",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "royxat_tel"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "typeValidation": "strict"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.tur }}",
+                    "rightValue": "qabul",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "qabul"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "typeValidation": "strict"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.tur }}",
+                    "rightValue": "ijro",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "ijro"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "typeValidation": "strict"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.tur }}",
+                    "rightValue": "fayl",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "fayl"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "typeValidation": "strict"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.tur }}",
+                    "rightValue": "javob_tanlov",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "javob_tanlov"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "typeValidation": "strict"
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.tur }}",
+                    "rightValue": "buyruq",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "buyruq"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      }
+    },
+    {
+      "id": "WF0Telegram33",
+      "position": [
+        960,
+        -60
+      ],
+      "typeVersion": 4.5,
+      "name": "ОТТ реестри (token)",
+      "type": "n8n-nodes-base.googleSheets",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "SET_ME",
+          "name": "NQAAE Google Sheets"
+        }
+      },
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $env.NQAAE_SHEET_ID }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "ОТТ_реестр"
+        },
+        "options": {}
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "WF0Telegram44",
+      "position": [
+        1200,
+        -60
+      ],
+      "typeVersion": 2,
+      "name": "Token текшириш",
+      "type": "n8n-nodes-base.code",
+      "parameters": {
+        "jsCode": "\nconst s = $('Йўналтириш').first().json;\nconst ott = $input.all().map(i => i.json).find(r => String(r.reg_token) === s.reg_token);\nif (!ott) return [{ json: { chat_id: s.chat_id, matn: '⛔ Ҳавола яроқсиз ёки муддати ўтган. NQAAE масъулига мурожаат қилинг.', topildi: false } }];\nreturn [{ json: { chat_id: s.chat_id, ott_id: ott.ott_id, matn: `Ассалому алайкум! Сиз <b>${ott.ott_nomi}</b> масъули сифатида рўйхатдан ўтмоқдасиз. Тасдиқлаш учун пастдаги тугма орқали телефон рақамингизни юборинг.`, topildi: true } }];"
+      }
+    },
+    {
+      "id": "WF0Telegram55",
+      "position": [
+        1440,
+        -60
+      ],
+      "typeVersion": 2.2,
+      "name": "Token топилдими?",
+      "type": "n8n-nodes-base.if",
+      "parameters": {
+        "conditions": {
+          "options": {
+            "typeValidation": "loose"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.topildi }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "WF0Telegram66",
+      "position": [
+        1680,
+        -60
+      ],
+      "typeVersion": 4.5,
+      "name": "chat_id ни вақтинча сақлаш",
+      "type": "n8n-nodes-base.googleSheets",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "SET_ME",
+          "name": "NQAAE Google Sheets"
+        }
+      },
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $env.NQAAE_SHEET_ID }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "ОТТ_реестр"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "ott_id"
+          ],
+          "value": {
+            "ott_id": "={{ $json.ott_id }}",
+            "kutilayotgan_chat_id": "={{ $json.chat_id }}"
+          }
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "WF0Telegram77",
+      "position": [
+        1920,
+        -180
+      ],
+      "typeVersion": 1.2,
+      "name": "Token хатоси",
+      "type": "n8n-nodes-base.telegram",
+      "credentials": {
+        "telegramApi": {
+          "id": "SET_ME",
+          "name": "NQAAE Telegram Bot"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "chatId": "={{ $json.chat_id }}",
+        "text": "={{ $json.matn }}",
+        "additionalFields": {
+          "parse_mode": "HTML",
+          "appendAttribution": false
+        }
+      }
+    },
+    {
+      "id": "WF0Telegram88",
+      "position": [
+        2160,
+        -60
+      ],
+      "typeVersion": 1.2,
+      "name": "Телефон сўраш",
+      "type": "n8n-nodes-base.telegram",
+      "credentials": {
+        "telegramApi": {
+          "id": "SET_ME",
+          "name": "NQAAE Telegram Bot"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "chatId": "={{ $(\"Token текшириш\").first().json.chat_id }}",
+        "text": "={{ $(\"Token текшириш\").first().json.matn }}",
+        "additionalFields": {
+          "parse_mode": "HTML",
+          "appendAttribution": false
+        },
+        "replyMarkup": "replyKeyboard",
+        "replyKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "📱 Рақамни юбориш",
+                    "additionalFields": {
+                      "request_contact": true
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "replyKeyboardOptions": {
+          "one_time_keyboard": true,
+          "resize_keyboard": true
+        }
+      }
+    },
+    {
+      "id": "WF0Telegram99",
+      "position": [
+        2400,
+        120
+      ],
+      "typeVersion": 4.5,
+      "name": "ОТТ реестри (телефон)",
+      "type": "n8n-nodes-base.googleSheets",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "SET_ME",
+          "name": "NQAAE Google Sheets"
+        }
+      },
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $env.NQAAE_SHEET_ID }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "ОТТ_реестр"
+        },
+        "options": {}
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "WF0Telegram1010",
+      "position": [
+        2640,
+        120
+      ],
+      "typeVersion": 2,
+      "name": "Телефонни солиштириш",
+      "type": "n8n-nodes-base.code",
+      "parameters": {
+        "jsCode": "\nconst s = $('Йўналтириш').first().json;\nconst norm = (t) => String(t || '').replace(/\\D/g, '').slice(-9);\nconst ott = $input.all().map(i => i.json).find(r => String(r.kutilayotgan_chat_id) === s.chat_id);\nif (!ott) return [{ json: { chat_id: s.chat_id, ok: false, matn: 'Аввал NQAAE юборган шахсий ҳавола орқали ботни очинг.' } }];\nif (norm(ott.telefon) !== norm(s.telefon)) return [{ json: { chat_id: s.chat_id, ok: false, matn: '⛔ Телефон рақами реестрдаги масъул рақами билан мос эмас. NQAAE масъулига мурожаат қилинг.' } }];\nreturn [{ json: { ok: true, chat_id: s.chat_id, ott_id: ott.ott_id, telegram_chat_id: s.chat_id, telegram_username: s.username, royxat_sanasi: new Date().toISOString(),\n  matn: `✅ Сиз <b>${ott.ott_nomi}</b> масъули сифатида рўйхатдан ўтдингиз. Энди NQAAE хатлари ва хабарномалари шу ерга келади.` } }];"
+      }
+    },
+    {
+      "id": "WF0Telegram1111",
+      "position": [
+        2880,
+        120
+      ],
+      "typeVersion": 2.2,
+      "name": "Мос келдими?",
+      "type": "n8n-nodes-base.if",
+      "parameters": {
+        "conditions": {
+          "options": {
+            "typeValidation": "loose"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "WF0Telegram1212",
+      "position": [
+        3120,
+        120
+      ],
+      "typeVersion": 4.5,
+      "name": "chat_id ни реестрга ёзиш",
+      "type": "n8n-nodes-base.googleSheets",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "SET_ME",
+          "name": "NQAAE Google Sheets"
+        }
+      },
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $env.NQAAE_SHEET_ID }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "ОТТ_реестр"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "ott_id"
+          ],
+          "value": {
+            "ott_id": "={{ $json.ott_id }}",
+            "telegram_chat_id": "={{ $json.telegram_chat_id }}",
+            "telegram_username": "={{ $json.telegram_username }}",
+            "royxat_sanasi": "={{ $json.royxat_sanasi }}",
+            "kutilayotgan_chat_id": ""
+          }
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "WF0Telegram1313",
+      "position": [
+        3360,
+        120
+      ],
+      "typeVersion": 1.2,
+      "name": "Рўйхат натижаси",
+      "type": "n8n-nodes-base.telegram",
+      "credentials": {
+        "telegramApi": {
+          "id": "SET_ME",
+          "name": "NQAAE Telegram Bot"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "chatId": "={{ $(\"Телефонни солиштириш\").first().json.chat_id }}",
+        "text": "={{ $(\"Телефонни солиштириш\").first().json.matn }}",
+        "additionalFields": {
+          "parse_mode": "HTML",
+          "appendAttribution": false
+        }
+      }
+    },
+    {
+      "id": "WF0Telegram1414",
+      "position": [
+        3600,
+        300
+      ],
+      "typeVersion": 1.2,
+      "name": "→ WF2 қабул",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $env.WF2_ID }}"
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      }
+    },
+    {
+      "id": "WF0Telegram1515",
+      "position": [
+        3840,
+        420
+      ],
+      "typeVersion": 1.2,
+      "name": "→ WF2 ижрога олиш",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $env.WF2_ID }}"
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      }
+    },
+    {
+      "id": "WF0Telegram1616",
+      "position": [
+        4080,
+        540
+      ],
+      "typeVersion": 1.2,
+      "name": "→ WF4 файл",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $env.WF4_ID }}"
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      }
+    },
+    {
+      "id": "WF0Telegram1717",
+      "position": [
+        4320,
+        660
+      ],
+      "typeVersion": 1.2,
+      "name": "→ WF4 хат танлови",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $env.WF4_ID }}"
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      }
+    },
+    {
+      "id": "WF0Telegram1818",
+      "position": [
+        4560,
+        780
+      ],
+      "typeVersion": 1.2,
+      "name": "→ WF6 буйруқ",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $env.WF6_ID }}"
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      }
+    },
+    {
+      "id": "WF0Telegram1919",
+      "position": [
+        4800,
+        900
+      ],
+      "typeVersion": 1.2,
+      "name": "Ёрдам",
+      "type": "n8n-nodes-base.telegram",
+      "credentials": {
+        "telegramApi": {
+          "id": "SET_ME",
+          "name": "NQAAE Telegram Bot"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "chatId": "={{ $json.chat_id }}",
+        "text": "ℹ️ Бу NQAAE расмий боти. Хатлар шу ерга келади: «✅ Қабул қилдим» тугмасини босинг, жавобни Excel шаблонда файл сифатида юборинг. Савол бўлса — NQAAE масъулига мурожаат қилинг.",
+        "additionalFields": {
+          "parse_mode": "HTML",
+          "appendAttribution": false
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Хабар турини аниқлаш",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Хабар турини аниқлаш": {
+      "main": [
+        [
+          {
+            "node": "Йўналтириш",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Йўналтириш": {
+      "main": [
+        [
+          {
+            "node": "ОТТ реестри (token)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "ОТТ реестри (телефон)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "→ WF2 қабул",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "→ WF2 ижрога олиш",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "→ WF4 файл",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "→ WF4 хат танлови",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "→ WF6 буйруқ",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ёрдам",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ОТТ реестри (token)": {
+      "main": [
+        [
+          {
+            "node": "Token текшириш",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Token текшириш": {
+      "main": [
+        [
+          {
+            "node": "Token топилдими?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Token топилдими?": {
+      "main": [
+        [
+          {
+            "node": "chat_id ни вақтинча сақлаш",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Token хатоси",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "chat_id ни вақтинча сақлаш": {
+      "main": [
+        [
+          {
+            "node": "Телефон сўраш",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ОТТ реестри (телефон)": {
+      "main": [
+        [
+          {
+            "node": "Телефонни солиштириш",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Телефонни солиштириш": {
+      "main": [
+        [
+          {
+            "node": "Мос келдими?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Мос келдими?": {
+      "main": [
+        [
+          {
+            "node": "chat_id ни реестрга ёзиш",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Рўйхат натижаси",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "chat_id ни реестрга ёзиш": {
+      "main": [
+        [
+          {
+            "node": "Рўйхат натижаси",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Tashkent"
+  },
+  "pinData": {},
+  "active": false
+}

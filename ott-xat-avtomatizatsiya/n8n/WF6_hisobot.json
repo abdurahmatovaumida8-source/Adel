@@ -1,0 +1,218 @@
+{
+  "name": "WF6 Ҳисоботлар ва бот буйруқлари",
+  "nodes": [
+    {
+      "id": "note0",
+      "name": "Изоҳ",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "content": "## WF6 — Ҳисоботлар\nКунлик 18:00 да NQAAE гуруҳига ҳар бир хат бўйича ҳолатлар кесими. Бот буйруқлари (фақат NQAAE ходимлари): `/holat <хат>`, `/qarzdorlar`, `/eslatma <ott_id>`.\nЯкуний йиғма — `Йиғма` варағидан (Google Sheets → File → Download → xlsx ёки фильтр бўйича).",
+        "width": 520,
+        "height": 220
+      }
+    },
+    {
+      "id": "WF600",
+      "position": [
+        240,
+        300
+      ],
+      "typeVersion": 1.2,
+      "name": "Ҳар куни 18:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 18 * * 1-6"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "WF611",
+      "position": [
+        480,
+        300
+      ],
+      "typeVersion": 1.1,
+      "name": "Бот буйруғи (WF0)",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "WF622",
+      "position": [
+        720,
+        300
+      ],
+      "typeVersion": 4.5,
+      "name": "Ижро_ҳолати",
+      "type": "n8n-nodes-base.googleSheets",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "SET_ME",
+          "name": "NQAAE Google Sheets"
+        }
+      },
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $env.NQAAE_SHEET_ID }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Ижро_ҳолати"
+        },
+        "options": {}
+      },
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "id": "WF633",
+      "position": [
+        960,
+        300
+      ],
+      "typeVersion": 4.5,
+      "name": "ОТТ реестри",
+      "type": "n8n-nodes-base.googleSheets",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "SET_ME",
+          "name": "NQAAE Google Sheets"
+        }
+      },
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $env.NQAAE_SHEET_ID }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "ОТТ_реестр"
+        },
+        "options": {}
+      },
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "id": "WF644",
+      "position": [
+        1200,
+        300
+      ],
+      "typeVersion": 2,
+      "name": "Ҳисобот матни",
+      "type": "n8n-nodes-base.code",
+      "parameters": {
+        "jsCode": "\nconst buyruq = $('Бот буйруғи (WF0)').isExecuted ? $('Бот буйруғи (WF0)').first().json : null;\nconst nomi = Object.fromEntries($('ОТТ реестри').all().map(i => [i.json.ott_id, i.json.ott_nomi]));\nlet rows = $('Ижро_ҳолати').all().map(i => i.json);\nconst chat = buyruq ? buyruq.chat_id : $env.NQAAE_REPORT_CHAT_ID;\n// Буйруқлар фақат NQAAE ходимлари учун (Созламалар/env даги рўйхат)\nconst ruxsat = String($env.NQAAE_STAFF_CHAT_IDS || $env.NQAAE_ADMIN_CHAT_ID).split(',');\nif (buyruq && !ruxsat.includes(String(buyruq.chat_id))) return [{ json: { chat, matn: '⛔ Бу буйруқ фақат NQAAE ходимлари учун.' } }];\nconst [cmd, arg] = buyruq ? buyruq.buyruq.split(/\\s+/) : ['/kunlik'];\nif (cmd === '/holat' && arg) rows = rows.filter(r => r.xat_id === arg);\nif (cmd === '/qarzdorlar') rows = rows.filter(r => !['Қабул қилинди (якунланди)'].includes(r.holat));\nif (cmd === '/eslatma' && arg) return [{ json: { chat, matn: `ℹ️ ${arg} учун навбатдан ташқари эслатма WF3 нинг кейинги ишга тушишида юборилади (ёки WF3 ни қўлда ишга туширинг).` } }];\nconst byXat = {};\nfor (const r of rows) (byXat[r.xat_id] ??= []).push(r);\nconst tartib = ['Юборилди','Етказилмади','Қабул тасдиқланмади','Қабул қилинди','Ижрода','Жавоб келди','Қайтарилди','Қўлда текширув','Муддати ўтди','Қабул қилинди (якунланди)'];\nconst bloklar = Object.entries(byXat).map(([xat, rs]) => {\n  const c = {}; rs.forEach(r => (c[r.holat] ??= []).push(nomi[r.ott_id] || r.ott_id));\n  const yak = (c['Қабул қилинди (якунланди)'] || []).length;\n  const satr = tartib.filter(h => c[h]).map(h => `  • ${h}: <b>${c[h].length}</b>${h !== 'Қабул қилинди (якунланди)' && c[h].length <= 8 ? ' — ' + c[h].join(', ') : ''}`);\n  return `📌 <b>№${xat}</b> — якунланди ${yak}/${rs.length} (${Math.round(yak / rs.length * 100)}%)\\n${satr.join('\\n')}`;\n});\nconst sarlavha = cmd === '/qarzdorlar' ? '📋 <b>Ижро этмаганлар</b>' : '📊 <b>NQAAE — ОТТ хатлари ижроси</b> (' + new Date().toLocaleDateString('ru-RU') + ')';\nreturn [{ json: { chat, matn: (sarlavha + '\\n\\n' + (bloklar.join('\\n\\n') || 'Маълумот йўқ')).slice(0, 4000) } }];"
+      }
+    },
+    {
+      "id": "WF655",
+      "position": [
+        1440,
+        300
+      ],
+      "typeVersion": 1.2,
+      "name": "Ҳисоботни юбориш",
+      "type": "n8n-nodes-base.telegram",
+      "credentials": {
+        "telegramApi": {
+          "id": "SET_ME",
+          "name": "NQAAE Telegram Bot"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "chatId": "={{ $json.chat }}",
+        "text": "={{ $json.matn }}",
+        "additionalFields": {
+          "parse_mode": "HTML",
+          "appendAttribution": false
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Ҳар куни 18:00": {
+      "main": [
+        [
+          {
+            "node": "Ижро_ҳолати",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Бот буйруғи (WF0)": {
+      "main": [
+        [
+          {
+            "node": "Ижро_ҳолати",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ижро_ҳолати": {
+      "main": [
+        [
+          {
+            "node": "ОТТ реестри",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ОТТ реестри": {
+      "main": [
+        [
+          {
+            "node": "Ҳисобот матни",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ҳисобот матни": {
+      "main": [
+        [
+          {
+            "node": "Ҳисоботни юбориш",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Tashkent"
+  },
+  "pinData": {},
+  "active": false
+}

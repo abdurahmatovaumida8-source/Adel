@@ -1,0 +1,29 @@
+{
+  "shablon_nomi": "ОТТ маълумотномаси (намуна)",
+  "versiya": "1.0",
+  "varaq": "Маълумот",
+  "versiya_yacheykasi": "Созлама!B1",
+  "kalit_ustun": "Йўналиш шифри",
+  "maks_urinish": 3,
+  "ustunlar": [
+    { "nomi": "№", "turi": "butun", "majburiy": true, "min": 1 },
+    { "nomi": "ОТТ коди", "turi": "ott_kodi", "majburiy": true },
+    { "nomi": "Йўналиш шифри", "turi": "matn", "majburiy": true, "andoza": "^\\d{8}$", "andoza_izoh": "8 хонали рақам (масалан, 60610100)" },
+    { "nomi": "Йўналиш номи", "turi": "matn", "majburiy": true, "min_uzunlik": 3 },
+    { "nomi": "Таълим шакли", "turi": "royxat", "majburiy": true, "qiymatlar": ["Кундузги", "Сиртқи", "Кечки", "Масофавий"] },
+    { "nomi": "Ҳудуд", "turi": "royxat", "majburiy": true, "qiymatlar": ["Тошкент ш.", "Тошкент вил.", "Андижон", "Бухоро", "Жиззах", "Қашқадарё", "Навоий", "Наманган", "Самарқанд", "Сурхондарё", "Сирдарё", "Фарғона", "Хоразм", "Қорақалпоғистон Р."] },
+    { "nomi": "Талабалар жами", "turi": "butun", "majburiy": true, "min": 0 },
+    { "nomi": "шундан грант", "turi": "butun", "majburiy": true, "min": 0 },
+    { "nomi": "шундан контракт", "turi": "butun", "majburiy": true, "min": 0 },
+    { "nomi": "Ишга жойлашганлар (%)", "turi": "son", "majburiy": false, "min": 0, "max": 100 },
+    { "nomi": "Бошланиш санаси", "turi": "sana", "majburiy": true },
+    { "nomi": "Тугаш санаси", "turi": "sana", "majburiy": true },
+    { "nomi": "Масъул СТИР", "turi": "matn", "majburiy": false, "andoza": "^\\d{9}$", "andoza_izoh": "9 хонали СТИР" },
+    { "nomi": "Масъул телефони", "turi": "telefon", "majburiy": true },
+    { "nomi": "Масъул e-mail", "turi": "email", "majburiy": true }
+  ],
+  "mantiqiy_qoidalar": [
+    { "turi": "yigindi", "jami": "Талабалар жами", "qismlar": ["шундан грант", "шундан контракт"] },
+    { "turi": "sana_tartibi", "boshi": "Бошланиш санаси", "oxiri": "Тугаш санаси" }
+  ]
+}

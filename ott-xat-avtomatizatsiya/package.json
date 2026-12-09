@@ -1,0 +1,10 @@
+{
+  "name": "nqaae-ott-xat-avtomatizatsiya",
+  "version": "1.0.0",
+  "private": true,
+  "description": "NQAAE → ОТТ хатлари: юбориш, қабул назорати ва маълумотларни автоматик текшириш (n8n)",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "build": "python3 tools/make_templates.py && node tools/build_workflows.js"
+  }
+}

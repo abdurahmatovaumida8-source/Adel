@@ -1,0 +1,597 @@
+{
+  "name": "WF4 Жавоб файлини қабул қилиш (Telegram / e-mail)",
+  "nodes": [
+    {
+      "id": "note0",
+      "name": "Изоҳ",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "content": "## WF4 — Жавобни қабул қилиш\nTelegram га юборилган `.xlsx` ёки e-mail жавобидаги илова (мавзуда `№<хат рақами>`). Юборувчи реестр орқали аниқланади; бир нечта очиқ хат бўлса — бот тугмалар билан сўрайди. Файл Drive га `<хат>_<ОТТ>_urinishN.xlsx` номи билан сақланади ва WF5 га узатилади.",
+        "width": 520,
+        "height": 220
+      }
+    },
+    {
+      "id": "WF4Telegramemail00",
+      "position": [
+        240,
+        300
+      ],
+      "typeVersion": 1.1,
+      "name": "Telegram дан (WF0)",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "WF4Telegramemail11",
+      "position": [
+        480,
+        520
+      ],
+      "typeVersion": 2,
+      "name": "E-mail (IMAP)",
+      "type": "n8n-nodes-base.emailReadImap",
+      "credentials": {
+        "imap": {
+          "id": "SET_ME",
+          "name": "NQAAE IMAP"
+        }
+      },
+      "parameters": {
+        "mailbox": "INBOX",
+        "postProcessAction": "read",
+        "downloadAttachments": true,
+        "options": {
+          "customEmailConfig": "[\"UNSEEN\", [\"SUBJECT\", \"№\"]]"
+        }
+      }
+    },
+    {
+      "id": "WF4Telegramemail22",
+      "position": [
+        720,
+        520
+      ],
+      "typeVersion": 2,
+      "name": "E-mail ни текислаш",
+      "type": "n8n-nodes-base.code",
+      "parameters": {
+        "jsCode": "\nreturn $input.all().map(i => {\n  const j = i.json;\n  const m = /№\\s*([\\w\\-\\/]+)/.exec(j.subject || '');\n  const from = (/<([^>]+)>/.exec(j.from) || [null, j.from])[1].toLowerCase().trim();\n  const key = Object.keys(i.binary || {}).find(k => /\\.xlsx?$/i.test(i.binary[k].fileName || ''));\n  return { json: { manba: 'email', email: from, xat_raqam: m ? m[1] : null, file_name: key ? i.binary[key].fileName : null, _bin: key || null }, binary: key ? { data: i.binary[key] } : {} };\n});"
+      }
+    },
+    {
+      "id": "WF4Telegramemail33",
+      "position": [
+        960,
+        300
+      ],
+      "typeVersion": 4.5,
+      "name": "ОТТ реестри",
+      "type": "n8n-nodes-base.googleSheets",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "SET_ME",
+          "name": "NQAAE Google Sheets"
+        }
+      },
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $env.NQAAE_SHEET_ID }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "ОТТ_реестр"
+        },
+        "options": {}
+      },
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "id": "WF4Telegramemail44",
+      "position": [
+        1200,
+        300
+      ],
+      "typeVersion": 4.5,
+      "name": "Ижро_ҳолати",
+      "type": "n8n-nodes-base.googleSheets",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "SET_ME",
+          "name": "NQAAE Google Sheets"
+        }
+      },
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $env.NQAAE_SHEET_ID }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Ижро_ҳолати"
+        },
+        "options": {}
+      },
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "id": "WF4Telegramemail55",
+      "position": [
+        1440,
+        300
+      ],
+      "typeVersion": 2,
+      "name": "ОТТ ва хатни аниқлаш",
+      "type": "n8n-nodes-base.code",
+      "parameters": {
+        "jsCode": "\nconst reestr = $('ОТТ реестри').all().map(i => i.json);\nconst holat = $('Ижро_ҳолати').all().map(i => i.json);\nconst src = $('Telegram дан (WF0)').isExecuted ? $('Telegram дан (WF0)').all() : $('E-mail ни текислаш').all();\nconst out = [];\nfor (const it of src) {\n  const s = { manba: 'telegram', ...it.json };\n  const ott = s.manba === 'email'\n    ? reestr.find(o => [o.email_rasmiy, o.email_masul].map(e => String(e).toLowerCase()).includes(s.email))\n    : reestr.find(o => String(o.telegram_chat_id) === String(s.chat_id));\n  if (!ott) { out.push({ json: { _xabar: true, ...s, matn: '⛔ Юборувчи NQAAE реестрида топилмади. Фақат рўйхатдан ўтган масъул юбора олади.' } }); continue; }\n  const ochiq = holat.filter(h => h.ott_id === ott.ott_id && !['Қабул қилинди (якунланди)'].includes(h.holat));\n  let xat = null;\n  if (s.tur === 'javob_tanlov') { // тугма орқали танланган хат: token = xat_id\n    xat = ochiq.find(h => h.xat_id === s.token);\n    out.push({ json: { _xabar: true, _tanlandi: true, chat_id: s.chat_id, kalit: xat?.kalit, kutilayotgan_xat: xat?.xat_id,\n      matn: xat ? `👍 Энди №${xat.xat_id} хат учун Excel файлни юборинг.` : 'Хат топилмади.' } });\n    continue;\n  }\n  if (!s.file_name || !/\\.xlsx$/i.test(s.file_name)) { out.push({ json: { _xabar: true, ...s, matn: '⛔ Фақат .xlsx форматидаги Excel шаблон қабул қилинади.' } }); continue; }\n  const raqam = s.xat_raqam || (/№\\s*([\\w\\-\\/]+)/.exec(s.caption || '') || [])[1];\n  xat = raqam ? ochiq.find(h => h.xat_id === raqam) : (ochiq.length === 1 ? ochiq[0] : ochiq.find(h => h.kutilayotgan_fayl === 'ҳа'));\n  if (!xat) {\n    if (s.manba === 'telegram' && ochiq.length > 1) { out.push({ json: { _xabar: true, _tanlov: true, chat_id: s.chat_id, ochiq: ochiq.map(h => h.xat_id), matn: 'Бу файл қайси хатга жавоб? Хатни танланг ва файлни қайта юборинг:' } }); continue; }\n    out.push({ json: { _xabar: true, ...s, matn: 'ℹ️ Сизда очиқ хат топилмади ёки хат рақами аниқланмади. Мавзуда №<хат рақами> ни сақланг.' } }); continue;\n  }\n  out.push({ json: { ...s, ott_id: ott.ott_id, ott_nomi: ott.ott_nomi, chat_id: ott.telegram_chat_id, email: [ott.email_rasmiy, ott.email_masul].filter(Boolean).join(','),\n    xat_id: xat.xat_id, kalit: xat.kalit, urinish: Number(xat.urinishlar_soni || 0) + 1 }, binary: it.binary });\n}\nreturn out;"
+      }
+    },
+    {
+      "id": "WF4Telegramemail66",
+      "position": [
+        1680,
+        300
+      ],
+      "typeVersion": 2.2,
+      "name": "Файлми ёки хабар?",
+      "type": "n8n-nodes-base.if",
+      "parameters": {
+        "conditions": {
+          "options": {
+            "typeValidation": "loose"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json._xabar }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "WF4Telegramemail77",
+      "position": [
+        1920,
+        140
+      ],
+      "typeVersion": 1.2,
+      "name": "Хабар (TG)",
+      "type": "n8n-nodes-base.telegram",
+      "credentials": {
+        "telegramApi": {
+          "id": "SET_ME",
+          "name": "NQAAE Telegram Bot"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "chatId": "={{ $json.chat_id }}",
+        "text": "={{ $json.matn }}",
+        "additionalFields": {
+          "parse_mode": "HTML",
+          "appendAttribution": false
+        }
+      }
+    },
+    {
+      "id": "WF4Telegramemail88",
+      "position": [
+        2160,
+        420
+      ],
+      "typeVersion": 2.2,
+      "name": "Манба Telegram ми?",
+      "type": "n8n-nodes-base.if",
+      "parameters": {
+        "conditions": {
+          "options": {
+            "typeValidation": "loose"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json.manba }}",
+              "rightValue": "telegram",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "WF4Telegramemail99",
+      "position": [
+        2400,
+        340
+      ],
+      "typeVersion": 1.2,
+      "name": "Telegram файлни юклаб олиш",
+      "type": "n8n-nodes-base.telegram",
+      "credentials": {
+        "telegramApi": {
+          "id": "SET_ME",
+          "name": "NQAAE Telegram Bot"
+        }
+      },
+      "parameters": {
+        "resource": "file",
+        "fileId": "={{ $json.file_id }}",
+        "download": true,
+        "additionalFields": {}
+      }
+    },
+    {
+      "id": "WF4Telegramemail1010",
+      "position": [
+        2640,
+        420
+      ],
+      "typeVersion": 2,
+      "name": "Файлни тайёрлаш",
+      "type": "n8n-nodes-base.code",
+      "parameters": {
+        "jsCode": "\n// Telegram дан юклаб олинган ёки e-mail иловаси — иккаласи ҳам binary.data да\nreturn $input.all().map((i, n) => ({ json: $('ОТТ ва хатни аниқлаш').all().filter(x => !x.json._xabar)[n]?.json || i.json, binary: i.binary }));"
+      }
+    },
+    {
+      "id": "WF4Telegramemail1111",
+      "position": [
+        2880,
+        420
+      ],
+      "typeVersion": 3,
+      "name": "Drive га сақлаш",
+      "type": "n8n-nodes-base.googleDrive",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "SET_ME",
+          "name": "NQAAE Google Drive"
+        }
+      },
+      "parameters": {
+        "name": "={{ $(\"Файлни тайёрлаш\").item.json.xat_id.replace(/\\W/g, \"_\") }}_{{ $(\"Файлни тайёрлаш\").item.json.ott_id }}_urinish{{ $(\"Файлни тайёрлаш\").item.json.urinish }}.xlsx",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $env.NQAAE_DRIVE_FOLDER_ID }}"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "WF4Telegramemail1212",
+      "position": [
+        3120,
+        420
+      ],
+      "typeVersion": 2,
+      "name": "Ҳолат: Жавоб келди",
+      "type": "n8n-nodes-base.code",
+      "parameters": {
+        "jsCode": "\nconst s = $('Файлни тайёрлаш').item.json;\nreturn [{ json: { kalit: s.kalit, holat: 'Жавоб келди', javob_vaqti: new Date().toISOString(), urinishlar_soni: s.urinish, oxirgi_fayl: $json.webViewLink || $json.id, kutilayotgan_fayl: '' } }];"
+      }
+    },
+    {
+      "id": "WF4Telegramemail1313",
+      "position": [
+        3360,
+        420
+      ],
+      "typeVersion": 4.5,
+      "name": "Ижро_ҳолати ни янгилаш",
+      "type": "n8n-nodes-base.googleSheets",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "SET_ME",
+          "name": "NQAAE Google Sheets"
+        }
+      },
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $env.NQAAE_SHEET_ID }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Ижро_ҳолати"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "matchingColumns": [
+            "kalit"
+          ],
+          "value": {}
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "WF4Telegramemail1414",
+      "position": [
+        3600,
+        420
+      ],
+      "typeVersion": 1.2,
+      "name": "ОТТ: файл қабул қилинди",
+      "type": "n8n-nodes-base.telegram",
+      "credentials": {
+        "telegramApi": {
+          "id": "SET_ME",
+          "name": "NQAAE Telegram Bot"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "chatId": "={{ $(\"Файлни тайёрлаш\").item.json.chat_id }}",
+        "text": "=📥 №{{ $(\"Файлни тайёрлаш\").item.json.xat_id }} хат бўйича файл қабул қилинди ({{ $(\"Файлни тайёрлаш\").item.json.urinish }}-уриниш). Текширилмоқда — натижа бир неча дақиқада келади.",
+        "additionalFields": {
+          "parse_mode": "HTML",
+          "appendAttribution": false
+        }
+      }
+    },
+    {
+      "id": "WF4Telegramemail1515",
+      "position": [
+        3840,
+        420
+      ],
+      "typeVersion": 3,
+      "name": "Файл билан маълумот",
+      "type": "n8n-nodes-base.merge",
+      "parameters": {
+        "mode": "chooseBranch",
+        "useDataOfInput": 1
+      }
+    },
+    {
+      "id": "WF4Telegramemail1616",
+      "position": [
+        4080,
+        420
+      ],
+      "typeVersion": 1.2,
+      "name": "→ WF5 текшириш",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $env.WF5_ID }}"
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Telegram дан (WF0)": {
+      "main": [
+        [
+          {
+            "node": "ОТТ реестри",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "E-mail (IMAP)": {
+      "main": [
+        [
+          {
+            "node": "E-mail ни текислаш",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "E-mail ни текислаш": {
+      "main": [
+        [
+          {
+            "node": "ОТТ реестри",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ОТТ реестри": {
+      "main": [
+        [
+          {
+            "node": "Ижро_ҳолати",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ижро_ҳолати": {
+      "main": [
+        [
+          {
+            "node": "ОТТ ва хатни аниқлаш",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ОТТ ва хатни аниқлаш": {
+      "main": [
+        [
+          {
+            "node": "Файлми ёки хабар?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Файлми ёки хабар?": {
+      "main": [
+        [
+          {
+            "node": "Хабар (TG)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Манба Telegram ми?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Манба Telegram ми?": {
+      "main": [
+        [
+          {
+            "node": "Telegram файлни юклаб олиш",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Файлни тайёрлаш",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram файлни юклаб олиш": {
+      "main": [
+        [
+          {
+            "node": "Файлни тайёрлаш",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Файлни тайёрлаш": {
+      "main": [
+        [
+          {
+            "node": "Drive га сақлаш",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Файл билан маълумот",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Drive га сақлаш": {
+      "main": [
+        [
+          {
+            "node": "Ҳолат: Жавоб келди",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ҳолат: Жавоб келди": {
+      "main": [
+        [
+          {
+            "node": "Ижро_ҳолати ни янгилаш",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ижро_ҳолати ни янгилаш": {
+      "main": [
+        [
+          {
+            "node": "ОТТ: файл қабул қилинди",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ОТТ: файл қабул қилинди": {
+      "main": [
+        [
+          {
+            "node": "Файл билан маълумот",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Файл билан маълумот": {
+      "main": [
+        [
+          {
+            "node": "→ WF5 текшириш",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Tashkent"
+  },
+  "pinData": {},
+  "active": false
+}

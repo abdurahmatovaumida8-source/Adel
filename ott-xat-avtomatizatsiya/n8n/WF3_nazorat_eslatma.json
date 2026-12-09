@@ -1,0 +1,419 @@
+{
+  "name": "WF3 Назорат ва эслатмалар",
+  "nodes": [
+    {
+      "id": "note0",
+      "name": "Изоҳ",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "content": "## WF3 — Назорат\n- 4 соатда қабул йўқ → эслатма; 24 соатда йўқ → «Қабул тасдиқланмади» + NQAAE га қўнғироқ рўйхати\n- Муддатгача 3 / 1 / 0 кун → ижро эслатмаси\n- Муддат ўтди → «Муддати ўтди» + эскалация\nИнтерваллар `Созламалар` варағидан ўқилади.",
+        "width": 520,
+        "height": 220
+      }
+    },
+    {
+      "id": "WF300",
+      "position": [
+        240,
+        300
+      ],
+      "typeVersion": 1.2,
+      "name": "Ҳар куни 09:00 ва 15:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 9,15 * * 1-6"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "WF311",
+      "position": [
+        480,
+        300
+      ],
+      "typeVersion": 4.5,
+      "name": "Ижро_ҳолати",
+      "type": "n8n-nodes-base.googleSheets",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "SET_ME",
+          "name": "NQAAE Google Sheets"
+        }
+      },
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $env.NQAAE_SHEET_ID }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Ижро_ҳолати"
+        },
+        "options": {}
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "id": "WF322",
+      "position": [
+        720,
+        300
+      ],
+      "typeVersion": 4.5,
+      "name": "ОТТ реестри",
+      "type": "n8n-nodes-base.googleSheets",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "SET_ME",
+          "name": "NQAAE Google Sheets"
+        }
+      },
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $env.NQAAE_SHEET_ID }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "ОТТ_реестр"
+        },
+        "options": {}
+      },
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "id": "WF333",
+      "position": [
+        960,
+        300
+      ],
+      "typeVersion": 4.5,
+      "name": "Созламалар",
+      "type": "n8n-nodes-base.googleSheets",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "SET_ME",
+          "name": "NQAAE Google Sheets"
+        }
+      },
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $env.NQAAE_SHEET_ID }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Созламалар"
+        },
+        "options": {}
+      },
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "id": "WF344",
+      "position": [
+        1200,
+        300
+      ],
+      "typeVersion": 2,
+      "name": "Қоидаларни қўллаш",
+      "type": "n8n-nodes-base.code",
+      "parameters": {
+        "jsCode": "\nconst cfg = Object.fromEntries($('Созламалар').all().map(i => [i.json.kalit, i.json.qiymat]));\nconst H1 = Number(cfg.qabul_eslatma_soat || 4), H2 = Number(cfg.qabul_eskalatsiya_soat || 24);\nconst KUNLAR = String(cfg.muddat_eslatma_kunlar || '3,1,0').split(',').map(Number);\nconst MAX = Number(cfg.maks_eslatma || 6);\nconst reestr = Object.fromEntries($('ОТТ реестри').all().map(i => [i.json.ott_id, i.json]));\nconst parseD = (s) => { const m = /^(\\d{2})\\.(\\d{2})\\.(\\d{4})/.exec(String(s)); return m ? new Date(+m[3], m[2]-1, +m[1], 23, 59) : new Date(s); };\nconst now = new Date();\nconst out = [], adm = [];\nfor (const r of $('Ижро_ҳолати').all().map(i => i.json)) {\n  if (['Қабул қилинди (якунланди)', 'Етказилмади'].includes(r.holat)) continue;\n  const o = reestr[r.ott_id] || {};\n  const soat = (now - new Date(r.yuborilgan_vaqt)) / 36e5;\n  const qoldi = Math.floor((parseD(r.muddat) - now) / 864e5);\n  const n = Number(r.eslatmalar_soni || 0);\n  let matn = null, holat = r.holat, eskal = false;\n  if (r.holat === 'Юборилди') {\n    if (soat >= H2) { eskal = true; holat = 'Қабул тасдиқланмади'; matn = `⚠️ №${r.xat_id} хат ${Math.round(soat)} соатдан бери қабул қилинмаган. Зудлик билан «✅ Қабул қилдим» тугмасини босинг.`; }\n    else if (soat >= H1) matn = `🔔 Эслатма: №${r.xat_id} хат қабул қилинганини тасдиқланг.`;\n  } else if (qoldi < 0 && !['Жавоб келди','Текширилмоқда'].includes(r.holat)) {\n    holat = 'Муддати ўтди'; eskal = true; matn = `⛔ №${r.xat_id} хат ижро муддати (${r.muddat}) ўтди. Маълумотни зудлик билан юборинг.`;\n  } else if (['Қабул қилинди','Ижрода','Қабул тасдиқланмади','Қайтарилди'].includes(r.holat) && KUNLAR.includes(qoldi)) {\n    matn = `⏳ Ижро жараёни: №${r.xat_id} хат муддати ${r.muddat} (${qoldi === 0 ? 'бугун' : qoldi + ' кун қолди'}). ${r.holat === 'Қайтарилди' ? 'Тузатилган файл ҳали келмаган.' : 'Жавоб ҳали келмаган.'}`;\n  }\n  if (!matn || n >= MAX) continue;\n  if (r.oxirgi_eslatma && (now - new Date(r.oxirgi_eslatma)) / 36e5 < 5) continue; // бир кунда 2 мартадан ортиқ эмас\n  out.push({ json: { kalit: r.kalit, holat, eslatmalar_soni: n + 1, oxirgi_eslatma: now.toISOString(),\n    _chat: o.telegram_chat_id, _email: [o.email_rasmiy, o.email_masul].filter(Boolean).join(','), _matn: matn } });\n  if (eskal) adm.push(`• ${o.ott_nomi || r.ott_id} — №${r.xat_id}: ${holat}. Масъул: ${o.masul_fish || ''} ${o.telefon || ''}; захира: ${o.zaxira_kontakt || '—'}`);\n}\nif (adm.length) out.push({ json: { _admin: true, _matn: '📞 <b>Қўнғироқ қилиш керак:</b>\\n' + adm.join('\\n') } });\nreturn out;"
+      }
+    },
+    {
+      "id": "WF355",
+      "position": [
+        1440,
+        300
+      ],
+      "typeVersion": 2.2,
+      "name": "Админ хабарими?",
+      "type": "n8n-nodes-base.if",
+      "parameters": {
+        "conditions": {
+          "options": {
+            "typeValidation": "loose"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "leftValue": "={{ $json._admin }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "WF366",
+      "position": [
+        1680,
+        180
+      ],
+      "typeVersion": 1.2,
+      "name": "NQAAE масъулига",
+      "type": "n8n-nodes-base.telegram",
+      "credentials": {
+        "telegramApi": {
+          "id": "SET_ME",
+          "name": "NQAAE Telegram Bot"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "chatId": "={{ $env.NQAAE_ADMIN_CHAT_ID }}",
+        "text": "={{ $json._matn }}",
+        "additionalFields": {
+          "parse_mode": "HTML",
+          "appendAttribution": false
+        }
+      }
+    },
+    {
+      "id": "WF377",
+      "position": [
+        1920,
+        420
+      ],
+      "typeVersion": 1.2,
+      "name": "ОТТ: Telegram эслатма",
+      "type": "n8n-nodes-base.telegram",
+      "credentials": {
+        "telegramApi": {
+          "id": "SET_ME",
+          "name": "NQAAE Telegram Bot"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "chatId": "={{ $json._chat }}",
+        "text": "={{ $json._matn }}",
+        "additionalFields": {
+          "parse_mode": "HTML",
+          "appendAttribution": false
+        }
+      }
+    },
+    {
+      "id": "WF388",
+      "position": [
+        2160,
+        420
+      ],
+      "typeVersion": 2.1,
+      "name": "ОТТ: e-mail эслатма",
+      "type": "n8n-nodes-base.gmail",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "SET_ME",
+          "name": "NQAAE Gmail"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "sendTo": "={{ $(\"Админ хабарими?\").item.json._email }}",
+        "subject": "=NQAAE эслатма: {{ $(\"Админ хабарими?\").item.json._matn.slice(0, 60) }}",
+        "emailType": "html",
+        "message": "=<p>{{ $(\"Админ хабарими?\").item.json._matn }}</p><p>NQAAE автоматик хабарномаси.</p>",
+        "options": {
+          "appendAttribution": false
+        }
+      }
+    },
+    {
+      "id": "WF399",
+      "position": [
+        2400,
+        420
+      ],
+      "typeVersion": 2,
+      "name": "Ҳисоблагичларни ажратиш",
+      "type": "n8n-nodes-base.code",
+      "parameters": {
+        "jsCode": "return $('Админ хабарими?').all().filter(i => !i.json._admin).map(i => ({ json: { kalit: i.json.kalit, holat: i.json.holat, eslatmalar_soni: i.json.eslatmalar_soni, oxirgi_eslatma: i.json.oxirgi_eslatma } }));"
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "WF31010",
+      "position": [
+        2640,
+        420
+      ],
+      "typeVersion": 4.5,
+      "name": "Ижро_ҳолати ни янгилаш",
+      "type": "n8n-nodes-base.googleSheets",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "SET_ME",
+          "name": "NQAAE Google Sheets"
+        }
+      },
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $env.NQAAE_SHEET_ID }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Ижро_ҳолати"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "matchingColumns": [
+            "kalit"
+          ],
+          "value": {}
+        },
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Ҳар куни 09:00 ва 15:00": {
+      "main": [
+        [
+          {
+            "node": "Ижро_ҳолати",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ижро_ҳолати": {
+      "main": [
+        [
+          {
+            "node": "ОТТ реестри",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ОТТ реестри": {
+      "main": [
+        [
+          {
+            "node": "Созламалар",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Созламалар": {
+      "main": [
+        [
+          {
+            "node": "Қоидаларни қўллаш",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Қоидаларни қўллаш": {
+      "main": [
+        [
+          {
+            "node": "Админ хабарими?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Админ хабарими?": {
+      "main": [
+        [
+          {
+            "node": "NQAAE масъулига",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "ОТТ: Telegram эслатма",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ОТТ: Telegram эслатма": {
+      "main": [
+        [
+          {
+            "node": "ОТТ: e-mail эслатма",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ОТТ: e-mail эслатма": {
+      "main": [
+        [
+          {
+            "node": "Ҳисоблагичларни ажратиш",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ҳисоблагичларни ажратиш": {
+      "main": [
+        [
+          {
+            "node": "Ижро_ҳолати ни янгилаш",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Tashkent"
+  },
+  "pinData": {},
+  "active": false
+}
